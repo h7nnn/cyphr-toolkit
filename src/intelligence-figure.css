@@ -1,0 +1,48 @@
+.intelligence-figure {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 272px;
+  max-height: 510px;
+  aspect-ratio: 2.1;
+  background: #193d98;
+  color: #fff8e6;
+  forced-color-adjust: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.intelligence-figure .axis-key,
+.intelligence-figure .range-ratio {
+  font-size: 10.5px;
+  letter-spacing: 0.4px;
+}
+
+.intelligence-figure .axis-time {
+  font-size: 10.5px;
+}
+
+@media (max-width: 650px) {
+  .intelligence-figure .price-section-heading {
+    font-size: 17px;
+  }
+  .intelligence-figure .axis-time {
+    font-size: 10px;
+  }
+  .intelligence-figure .range-scale {
+    font-size: 10.5px;
+    transform: translateY(-4px);
+  }
+  .intelligence-figure .range-date {
+    font-size: 10px;
+    transform: translateY(9px);
+  }
+  .intelligence-figure .minor-time {
+    display: none;
+  }
+}
+
+@media print {
+  .intelligence-figure {
+    print-color-adjust: exact;
+  }
+}

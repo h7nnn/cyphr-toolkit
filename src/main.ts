@@ -1,0 +1,1028 @@
+import './style.css';
+import './atlas.css';
+import { atlasDataset } from './atlas-dataset';
+import './method-directory.css';
+import legacyExporter from '../public/atelier-bridge.js?raw';
+import masterPrompt from '../CYPHR-Atlas-Master-Prompt-v2.md?raw';
+import { Decimal, FieldError, positive } from './core';
+import { getMethod, resolveLegacy } from './catalog';
+import {
+  parseOHLC,
+  hashBars,
+  syntheticDataset,
+  validateDataset,
+  type Dataset,
+  type ImportReport,
+} from './data';
+import { captureLegacy, parseLegacyBackup, hasLegacyData, type LegacyImport } from './legacy';
+import { esc, icon, mark, download, table } from './html';
+import { readLocalFile } from './import-file';
+import {
+  saveStudy,
+  read,
+  list,
+  commit,
+  migrate,
+  updatePref,
+  newStudy,
+  type Prefs,
+  type Study,
+  type Watch,
+} from './store';
+import { build, snapshot, values, type Snapshot } from './model';
+import { cancelJob, catalogJob } from './jobs';
+import { portable, reopen, saveCSV, savePNG, plate } from './exports';
+import {
+  workspace,
+  inspector,
+  button,
+  methodButton,
+  refreshReading,
+  syncAtlasForm,
+} from './workspace';
+import {
+  command,
+  overview,
+  palette,
+  paletteResults,
+  studyRows,
+  updateInputs,
+} from './desk';
+import type { EvidenceRecord } from './evidence';
+type Screen =
+  | 'intelligence'
+  | 'methods'
+  | 'workspace'
+  | 'overview'
+  | 'evidence'
+  | 'plate'
+  | 'sourcebook'
+  | 'retired';
+const screens: Screen[] = [
+  'intelligence',
+  'methods',
+  'workspace',
+  'evidence',
+  'sourcebook',
+  'plate',
+  'overview',
+];
+const names: Record<string, string> = {
+  intelligence: 'Intelligence',
+  methods: 'Methods',
+  workspace: 'Workspace',
+  evidence: 'Evidence',
+  sourcebook: 'Sourcebook',
+  plate: 'Plate',
+  overview: 'Studies',
+};
+let directoryGroup = '',
+  directoryQuery = '',
+  sourceRef = '';
+let cursorIndex: number | undefined;
+const app = document.querySelector<HTMLElement>('#app')!,
+  modal = document.querySelector<HTMLDialogElement>('#overlay')!;
+let study = newStudy(),
+  data: Dataset | undefined,
+  prefs: Prefs = { theme: 'light' },
+  studies: Study[] = [],
+  watch: Watch[] = [],
+  history: LegacyImport['history'] = [];
+let screen: Screen = 'intelligence',
+  result: Snapshot,
+  record: EvidenceRecord | undefined,
+  report: ImportReport | undefined,
+  dispose: (() => void) | undefined;
+let ready = false,
+  queuedPalette = false;
+let viewSerial = 0,
+  jobSerial = 0,
+  saveSerial = 0,
+  storageIssue = '',
+  offlineState = location.protocol === 'file:' ? 'Standalone · offline' : 'Local workspace',
+  toastTimer = 0;
+let trigger: HTMLElement | null = null,
+  triggerSelector = '',
+  currentDialog = '';
+let stagedStudy: Awaited<ReturnType<typeof reopen>> | undefined;
+let stagedLegacy: LegacyImport | undefined;
+let importSerial = 0;
+let csvDestination: 'workspace' | 'intelligence' = 'workspace';
+const rawMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
+function toast(msg: string) {
+  const el = document.getElementById('status')!;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => el.classList.remove('show'), 4200);
+}
+function storageError(e: unknown) {
+  storageIssue = 'Local save unavailable';
+  toast('Local save unavailable. Export JSON to keep this session. ' + rawMessage(e));
+  const el = document.querySelector('#local-status');
+  if (el) el.textContent = storageIssue;
+}
+function setTheme() {
+  document.documentElement.dataset.theme = prefs.theme ?? 'light';
+}
+function remember() {
+  study.updated = Date.now();
+  const i = studies.findIndex((s) => s.id === study.id);
+  if (i >= 0) studies[i] = structuredClone(study);
+  else studies.push(structuredClone(study));
+  const n = ++saveSerial;
+  void saveStudy(study)
+    .then(() => {
+      if (n === saveSerial) storageIssue = '';
+    })
+    .catch(storageError);
+}
+function nav() {
+  return `<nav class="nav-main" aria-label="Main navigation">${screens.map((k) => `<a href="#/${k}" data-screen="${k}" ${screen === k ? 'aria-current="page"' : ''}>${names[k]}</a>`).join('')}</nav>`;
+}
+function showDialog(id: string, title: string, body: string) {
+  if (!modal.open) {
+    trigger = document.activeElement as HTMLElement;
+    triggerSelector = trigger?.id
+      ? '#' + CSS.escape(trigger.id)
+      : trigger?.dataset.action
+        ? '[data-action="' + CSS.escape(trigger.dataset.action) + '"]'
+        : trigger?.dataset.method
+          ? '[data-method="' + CSS.escape(trigger.dataset.method) + '"]'
+          : '';
+  }
+  currentDialog = id;
+  modal.innerHTML = `<div class="dialog-head"><h2 id="dialog-title">${esc(title)}</h2><button class="icon-btn" data-action="close" aria-label="Close dialog">${icon('close')}</button></div><div class="dialog-body">${body}</div>`;
+  modal.setAttribute('aria-labelledby', 'dialog-title');
+  if (!modal.open) modal.showModal();
+  (modal.querySelector('input:not([type=file]),select') as HTMLElement | null)?.focus();
+}
+function closeDialog() {
+  if (modal.open) modal.close();
+}
+modal.addEventListener('close', () => {
+  currentDialog = '';
+  stagedStudy = undefined;
+  stagedLegacy = undefined;
+  report = undefined;
+  if (trigger?.isConnected) trigger.focus();
+  else if (triggerSelector)
+    (document.querySelector(triggerSelector) as HTMLElement | null)?.focus();
+});
+modal.addEventListener('click', (e) => {
+  if (e.target === modal) {
+    const b = modal.getBoundingClientRect();
+    if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)
+      closeDialog();
+  }
+});
+function context() {
+  return {
+    bars: data?.bars,
+    datasetId: data?.id,
+    symbol: data?.symbol,
+    zone: data?.timezone,
+    timeframe: data?.timeframe,
+    unit: data?.unit,
+    source: data?.source,
+  };
+}
+function cleanView() {
+  dispose?.();
+  dispose = undefined;
+}
+function shell() {
+  return `<header class="masthead"><div class="mast-inner"><a href="#/intelligence" data-screen="intelligence" class="brand" aria-label="CYPHR Graticule, Gann Intelligence">${mark(32)}<span>CYPHR<span class="brand-sub">GRATICULE</span></span></a>${nav()}<div class="mast-actions"><button class="search-btn" data-action="palette" aria-label="Search methods and commands">${icon('search', 16)}<span>Search</span><kbd>${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'} K</kbd></button><button class="icon-btn settings" data-action="settings" aria-label="Workspace settings">${icon('settings', 18)}</button></div></div></header><main tabindex="-1" id="main" data-page="${screen}"></main><footer class="app-footer"><span><i class="online-dot"></i><span id="local-status">${esc(storageIssue || offlineState)}</span></span><span>CYPHR GRATICULE / Research edition 2.0</span></footer>`;
+}
+async function render() {
+  const turn = ++viewSerial;
+  cleanView();
+  app.innerHTML = shell();
+  const main = document.getElementById('main')!;
+  document.title =
+    (screen === 'workspace'
+      ? study.method === 'rotation'
+        ? 'Square of Nine'
+        : getMethod(study.method)?.name
+      : (names[screen] ?? 'Archive')) + ' · CYPHR GRATICULE';
+  if (screen === 'intelligence') {
+    const m = await import('./intelligence-view');
+    if (turn !== viewSerial) return;
+    dispose = m.mountIntelligence(
+      main,
+      data,
+      cursorIndex,
+      saveObservedWindow,
+      (index) => {
+        cursorIndex = index;
+        window.history.replaceState({}, '', '#/intelligence/' + (index + 1));
+      },
+      toast,
+    );
+  } else if (screen === 'methods') {
+    const m = await import('./method-directory');
+    if (turn !== viewSerial) return;
+    main.innerHTML = m.methodDirectory(directoryQuery, directoryGroup);
+    m.bindMethodDirectory(main);
+  } else if (screen === 'workspace') {
+    main.innerHTML = workspace(study, result, data);
+    syncAtlasForm();
+  } else if (screen === 'overview') main.innerHTML = overview(study, studies, watch, history);
+  else if (screen === 'plate') main.innerHTML = plate(study, result, data, record);
+  else if (screen === 'retired')
+    main.innerHTML = `<div class="page-kicker">Archive / Compatibility</div><div class="page-head"><div><h1>Retired method</h1><p>This archival entry has been retired. The price and time instruments remain available.</p></div></div>${methodButton('rotation', 'Open Square of Nine', 'primary-btn', 'arrow')}`;
+  else if (screen === 'sourcebook') {
+    const m = await import('./sourcebook');
+    if (turn === viewSerial) m.mountSourcebook(main, chooseMethod, sourceRef || undefined);
+  } else if (screen === 'evidence') {
+    main.innerHTML =
+      '<div class="page-kicker">Evidence</div><p role="status">Preparing local replay…</p>';
+    const m = await import('./evidence-view');
+    if (turn !== viewSerial) return;
+    dispose = m.mountEvidence(main, {
+      dataset: data,
+      initialRecord: record,
+      onNavigate: chooseMethod,
+      onRecord: (v: EvidenceRecord) => {
+        if (turn !== viewSerial) return;
+        record = v;
+        void commit([{ bucket: 'research', key: study.id, value: v }]).catch(storageError);
+      },
+    });
+  }
+}
+function routeHash(s: Screen) {
+  return '#/' + s + (s === 'workspace' ? '/' + encodeURIComponent(study.method) : '');
+}
+function goto(s: Screen, write = true) {
+  cancelJob();
+  jobSerial++;
+  closeDialog();
+  screen = s;
+  if (write && s === 'methods') {
+    directoryQuery = '';
+    directoryGroup = '';
+  }
+  if (write && s === 'sourcebook') sourceRef = '';
+  if (write && location.hash !== routeHash(s)) window.history.pushState({}, '', routeHash(s));
+  const focusAfterNavigation = ready;
+  void render()
+    .then(() => {
+      if (focusAfterNavigation && screen === s && document.activeElement === document.body)
+        document.getElementById('main')?.focus({ preventScroll: true });
+    })
+    .catch((e) => toast(rawMessage(e)));
+  window.scrollTo(0, 0);
+}
+function chooseMethod(id: string, fields?: Record<string, string>, write = true) {
+  if (id === 'home') {
+    goto('overview', write);
+    return;
+  }
+  if (id === 'instructions') {
+    goto('sourcebook', write);
+    return;
+  }
+  if (id === 'numerology') {
+    goto('retired', write);
+    return;
+  }
+  const dest = getMethod(id)?.id ?? resolveLegacy(id, 'panel');
+  if (!dest || !getMethod(dest)) {
+    toast('Unknown method.');
+    return false;
+  }
+  const next = structuredClone(study);
+  next.method = dest;
+  if (
+    data &&
+    !next.forms[dest]?.inputSource &&
+    ['period-range-chart', 'three-point-chart', 'prior-extreme-retests'].includes(dest)
+  )
+    updateInputs(next, { inputSource: 'Attached dataset' });
+  if (fields) updateInputs(next, fields);
+  if (dest !== study.method) next.figureTable = false;
+  try {
+    const s = snapshot(next, data);
+    study = next;
+    result = s;
+    remember();
+    goto('workspace', write);
+    return true;
+  } catch (e) {
+    toast(rawMessage(e));
+    return false;
+  }
+}
+function followURL() {
+  const [rawPath, query = ''] = location.hash.replace(/^#\/?/, '').split('?');
+  const parts = rawPath.split('/');
+  const part = parts[0];
+  let id = '';
+  try {
+    id = decodeURIComponent(parts[1] ?? '');
+  } catch {}
+  if (part === 'methods') {
+    directoryGroup = id;
+    directoryQuery = new URLSearchParams(query).get('q') ?? '';
+  }
+  if (part === 'sourcebook') sourceRef = id;
+  if (part === 'intelligence' || !part)
+    cursorIndex = /^[1-9]\d*$/.test(id) ? Number(id) - 1 : undefined;
+  if (part === 'main') {
+    document.getElementById('main')?.focus();
+    return;
+  }
+  if (part === 'workspace' && id && id !== study.method) {
+    chooseMethod(id, undefined, false);
+    return;
+  }
+  if (screens.includes(part as Screen)) {
+    goto(part as Screen, false);
+    return;
+  }
+  if (part) {
+    const m = resolveLegacy(part, 'panel') ?? getMethod(part)?.id;
+    if (m) {
+      chooseMethod(m, undefined, false);
+      return;
+    }
+  }
+  goto('intelligence', false);
+}
+function restoreInput(focus?: string) {
+  if (focus) {
+    const el = document.getElementById(focus) as HTMLInputElement | null;
+    if (el) {
+      el.focus({ preventScroll: true });
+      el.select?.();
+    }
+  }
+}
+function showError(err: unknown, scope: HTMLElement | Document = document) {
+  const e = err as Error & { field?: string };
+  const target = scope.querySelector('#field-error,.dialog-error');
+  if (target)
+    target.textContent =
+      (e.field ? e.field + ' · ' : '') +
+      rawMessage(err) +
+      (scope === document ? ' Last valid result is shown.' : '');
+  else toast(rawMessage(err));
+  if (e.field) {
+    const f = scope.querySelector<HTMLElement>(
+      '[data-field="' + CSS.escape(e.field) + '"],[name="' + CSS.escape(e.field) + '"]',
+    );
+    f?.setAttribute('aria-invalid', 'true');
+  }
+}
+async function apply(
+  fields: Record<string, string>,
+  generic = false,
+  focus?: string,
+  inline = false,
+) {
+  const next = structuredClone(study);
+  updateInputs(next, fields);
+  const ticket = ++jobSerial;
+  try {
+    const calc = generic ? await catalogJob(next.method, values(next), context()) : undefined;
+    if (ticket !== jobSerial) return false;
+    const s = snapshot(next, data, calc);
+    study = next;
+    result = s;
+    remember();
+    if (inline && screen === 'workspace') refreshReading(study, s, data);
+    else await render();
+    restoreInput(focus);
+    return true;
+  } catch (e) {
+    if ((e as Error).name !== 'AbortError' && ticket === jobSerial) showError(e);
+    return false;
+  }
+}
+async function openStudy(id: string) {
+  const next = studies.find((x) => x.id === id);
+  if (!next) return;
+  const candidate = next.datasetId ? await read<Dataset>('datasets', next.datasetId) : undefined;
+  if (next.datasetId && !candidate)
+    throw Error('Study dataset is missing. Import its portable JSON to restore the bars.');
+  const verified = candidate ? await validateDataset(candidate) : undefined;
+  const nextResult = snapshot(next, verified);
+  study = structuredClone(next);
+  cursorIndex = undefined;
+  data = verified;
+  result = nextResult;
+  record = await read('research', next.id);
+  void updatePref('active', id).catch(storageError);
+  goto('workspace');
+}
+function preferences() {
+  const options = ['dark', 'light', 'system', 'contrast'];
+  showDialog(
+    'settings',
+    'Workspace settings',
+    `<label class="stack-field">Workspace appearance<select id="pref-theme">${options.map((x) => `<option value="${x}" ${prefs.theme === x ? 'selected' : ''}>${x === 'contrast' ? 'High contrast' : x[0].toUpperCase() + x.slice(1)}</option>`).join('')}</select></label><dl class="pairs"><dt>Storage</dt><dd>On this device · IndexedDB</dd><dt>Feed</dt><dd>Offline · manual and local data</dd><dt>Build</dt><dd>${build}</dd></dl><div class="actions">${button('import', 'Import local file', 'upload')}${button('legacy-backup', 'Legacy backup', 'download')}${button('master-prompt', 'Research and design master prompt', 'download')}</div><details><summary>Move records from Atelier</summary><p class="muted">Download the local exporter, review it, then run it on the original Atelier origin. Import the resulting redacted JSON here.</p><button class="btn" data-action="export-bridge">Download local exporter</button></details>`,
+  );
+}
+function conventions() {
+  showDialog(
+    'conventions',
+    'Study settings',
+    `<form id="conventions-form"><label class="stack-field">Quote scale q<input name="q" value="${esc(study.fields.q)}" inputmode="decimal"></label><label class="stack-field">Root multiplier m<input name="m" value="${esc(study.fields.m)}" inputmode="decimal"></label><label class="stack-field">Tick size · ${esc(result.units)}<input name="tick" value="${esc(study.fields.tick)}" inputmode="decimal"></label><label class="stack-field">Display decimal places<input name="places" value="${esc(study.fields.places)}" inputmode="numeric"></label>${study.method === 'fan' ? `<label class="stack-field">Fan direction<select name="direction"><option value="1" ${study.fanSign === 1 ? 'selected' : ''}>Ascending</option><option value="-1" ${study.fanSign === -1 ? 'selected' : ''}>Descending</option></select></label><label class="stack-field">OHLC layer<select name="showOHLC"><option value="yes" ${study.showOHLC !== false ? 'selected' : ''}>Visible</option><option value="no" ${study.showOHLC === false ? 'selected' : ''}>Hidden</option></select></label>` : ''}<p class="muted">To express the same quote in different units, change the anchor price and q together.</p><label class="stack-field">Anchor price<input name="price" value="${esc(study.fields.price)}" inputmode="decimal"></label><p class="dialog-error" role="status"></p><button class="primary-btn">Apply settings ${icon('check', 16)}</button></form>`,
+  );
+}
+function importDialog() {
+  csvDestination = screen === 'intelligence' ? 'intelligence' : 'workspace';
+  report = undefined;
+  stagedStudy = undefined;
+  stagedLegacy = undefined;
+  showDialog(
+    'import',
+    'Import local data',
+    `<form id="import-form"><label class="stack-field">Study JSON, legacy backup, or OHLC CSV<input type="file" id="import-file" accept=".csv,.json,text/csv,application/json" required></label><details><summary>CSV normalization settings</summary><label class="stack-field">Symbol<input name="symbol" placeholder="Manual instrument"></label><label class="stack-field">Timeframe<input name="timeframe" value="1m"></label><label class="stack-field">Quote unit<input name="unit" value="points"></label><label class="stack-field">IANA zone<input name="timezone" value="UTC"></label><label class="stack-field">Adjustment status<select name="adjustment"><option>unspecified</option><option>unadjusted</option><option>adjusted</option></select></label></details><p class="muted">UTF-8 files up to 32 MiB and 100,000 bars. CSV requires timestamp, open, high, low and close. Volume is optional.</p><p class="dialog-error" role="status"></p><button class="primary-btn">Preview import ${icon('arrow', 16)}</button></form>`,
+  );
+}
+async function acceptImported(
+  st: Study,
+  d?: Dataset,
+  ev?: EvidenceRecord,
+  destination: 'workspace' | 'intelligence' = 'workspace',
+) {
+  const rs = snapshot(st, d);
+  await commit([
+    { bucket: 'studies', key: st.id, value: st },
+    ...(d ? [{ bucket: 'datasets' as const, key: d.id, value: d }] : []),
+    ...(ev ? [{ bucket: 'research' as const, key: st.id, value: ev }] : []),
+  ]);
+  study = st;
+  data = d;
+  cursorIndex = undefined;
+  record = ev;
+  result = rs;
+  studies.push(structuredClone(st));
+  void updatePref('active', st.id).catch(storageError);
+  goto(destination);
+}
+async function saveObservedWindow(
+  index: number,
+  method: string,
+  fields: Record<string, string> = {},
+) {
+  const original = data;
+  if (!original || index < 0 || index >= original.bars.length)
+    throw Error('Select an observed bar.');
+  const turn = viewSerial;
+  const bars = original.bars.slice(0, index + 1);
+  const checksum = await hashBars(bars);
+  const subset = await validateDataset({
+    ...original,
+    name: original.name + ' · through ' + bars.at(-1)!.timestamp,
+    bars,
+    checksum,
+  });
+  if (turn !== viewSerial || original !== data) return;
+  const next = newStudy(
+    original.symbol + ' · ' + method + ' · bar ' + (index + 1),
+    original.source,
+  );
+  next.method = method;
+  next.datasetId = subset.id;
+  next.fields.price = bars[0].open;
+  updateInputs(next, fields);
+  await acceptImported(next, subset);
+  toast('Saved a study with ' + bars.length + ' observed bars.');
+}
+async function previewImport(form: HTMLFormElement) {
+  const file = (document.getElementById('import-file') as HTMLInputElement).files?.[0];
+  if (!file) return;
+  const ticket = ++importSerial;
+  const current = () =>
+    ticket === importSerial && form.isConnected && modal.open && currentDialog === 'import';
+  const input = await readLocalFile(file);
+  if (!current()) return;
+  if (input.kind === 'csv') {
+    const opt = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    const preview = await parseOHLC(input.text, { ...opt, name: file.name });
+    if (!current()) return;
+    report = preview;
+    showDialog(
+      'import-report',
+      'Normalization report',
+      `<p>${report.validRows} valid rows from ${report.sourceRows} source rows.</p>${[...report.errors, ...report.warnings].map((m) => `<p>${esc(m)}</p>`).join('')}${report.dataset ? `<dl class="pairs"><dt>Zone</dt><dd>${esc(report.dataset.timezone)}</dd><dt>Unit</dt><dd>${esc(report.dataset.unit)}</dd><dt>SHA-256</dt><dd>${esc(report.dataset.checksum)}</dd></dl>${button('confirm-csv', 'Save local dataset', 'check', 'primary-btn')}` : ''}`,
+    );
+    return;
+  }
+  const payload = input.payload;
+  if (payload.schema === 'cyphr.study/1') {
+    const opened = await reopen(payload);
+    if (!current()) return;
+    stagedStudy = opened;
+    showDialog(
+      'study-report',
+      'Verified study',
+      `<p>${esc(opened.study.name)} · ${esc(opened.snapshot.name)} · ${esc(opened.snapshot.reading)}</p><p>The dataset checksum and reproduced rows agree with the exported record.</p>${button('confirm-study', 'Open imported copy', 'check', 'primary-btn')}`,
+    );
+    return;
+  }
+  if (payload.schema === 'cyphr.evidence/1') {
+    const ev = await (await import('./evidence')).runFromRecord(payload);
+    if (!current()) return;
+    const studyId = study.id;
+    await commit([{ bucket: 'research', key: studyId, value: ev }]);
+    if (!current() || study.id !== studyId) return;
+    record = ev;
+    goto('evidence');
+    return;
+  }
+  if (payload.schema !== 'cyphr.atelier-backup') throw Error('Unrecognized JSON schema.');
+  const legacy = parseLegacyBackup(payload);
+  stagedLegacy = legacy;
+  showDialog(
+    'legacy-report',
+    'Legacy import preview',
+    `<p>${legacy.history.length} history records · ${legacy.watchlist.length} watchlist entries · ${legacy.counts.skipped} skipped.</p>${legacy.warnings.map((s) => `<p>${esc(s)}</p>`).join('')}${button('confirm-legacy', 'Import records', 'check', 'primary-btn')}`,
+  );
+}
+
+function allFields(form: HTMLFormElement) {
+  return Object.fromEntries(
+    Array.from(new FormData(form), ([k, v]) => [k, String(v).trim()]),
+  ) as Record<string, string>;
+}
+async function refreshLists() {
+  [watch, history] = await Promise.all([
+    list<Watch>('watchlist'),
+    list<LegacyImport['history'][number]>('history'),
+  ]);
+}
+async function onAction(act: string, el: HTMLElement) {
+  switch (act) {
+    case 'close':
+      closeDialog();
+      return;
+    case 'palette':
+      showDialog('palette', 'Search the desk', palette());
+      return;
+    case 'methods':
+      goto('methods');
+      return;
+    case 'studies':
+      showDialog(
+        'studies',
+        'Local studies',
+        studyRows(study, studies) +
+          `<div class="actions">${button('new', 'New study', 'plus')}${button('import', 'Import', 'upload')}</div>`,
+      );
+      return;
+    case 'new':
+      showDialog(
+        'new',
+        'New study',
+        `<form id="new-form"><label class="stack-field">Study name<input name="name" value="Manual study" required></label><label class="stack-field">Data origin<select name="source"><option value="manual">Manual price</option><option value="synthetic">Synthetic minute bars</option></select></label><label class="stack-field">Anchor price · points<input name="price" inputmode="decimal" value="23450" required></label><p class="dialog-error" role="status"></p><button class="primary-btn">Open study ${icon('arrow', 16)}</button></form>`,
+      );
+      return;
+    case 'settings':
+      preferences();
+      return;
+    case 'conventions':
+      conventions();
+      return;
+    case 'inspect':
+      showDialog('inspect', 'Inspect calculation', inspector(study, result, data));
+      return;
+    case 'scale-lens':
+      showDialog('scale-lens', 'Scale Lens', inspector(study, result, data));
+      return;
+    case 'to-plate':
+      goto('plate');
+      return;
+    case 'to-workspace':
+      goto('workspace');
+      return;
+    case 'prev':
+    case 'next': {
+      const step = new Decimal(study.fields.angle).div('22.5');
+      const n = act === 'next' ? step.floor().plus(1) : step.ceil().minus(1);
+      await apply({ angle: n.times('22.5').toString() });
+      const b = document.querySelector<HTMLElement>('[data-action="' + act + '"]');
+      b?.focus({ preventScroll: true });
+      return;
+    }
+    case 'view-oblique':
+    case 'view-plan':
+    case 'view-table':
+    case 'view-plot':
+      study.figureTable = act === 'view-table';
+      if (act === 'view-oblique' || act === 'view-plan')
+        study.projection = act === 'view-plan' ? 'plan' : 'oblique';
+      remember();
+      await render();
+      document
+        .querySelector<HTMLElement>('[data-action="' + act + '"]')
+        ?.focus({ preventScroll: true });
+      return;
+    case 'pan-left':
+    case 'pan-right':
+    case 'zoom-in':
+    case 'zoom-out':
+      if (act.startsWith('pan'))
+        study.pan = Math.max(
+          0,
+          Math.min(data?.bars.length ?? 64, study.pan + (act === 'pan-left' ? -4 : 4)),
+        );
+      else study.zoom = Math.max(0.5, Math.min(4, study.zoom * (act === 'zoom-in' ? 1.25 : 0.8)));
+      remember();
+      await render();
+      return;
+    case 'export-bridge':
+      download('atelier-bridge.js', legacyExporter, 'text/javascript;charset=utf-8');
+      return;
+    case 'master-prompt':
+      download('CYPHR-Atlas-Master-Prompt-v2.md', masterPrompt, 'text/markdown;charset=utf-8');
+      return;
+    case 'csv':
+      saveCSV(study, result, data);
+      return;
+    case 'print':
+      window.print();
+      return;
+    case 'json':
+      download(
+        'graticule-' + study.method + '.json',
+        JSON.stringify(await portable(study, result, data, record), null, 2),
+      );
+      return;
+    case 'png':
+      el.setAttribute('aria-busy', 'true');
+      try {
+        await savePNG(study, result, data);
+        toast('PNG exported · 3840 × 2160');
+      } finally {
+        el.removeAttribute('aria-busy');
+      }
+      return;
+    case 'import':
+      importDialog();
+      return;
+    case 'confirm-csv':
+      if (report?.dataset) {
+        const d = report.dataset,
+          s = newStudy(d.name, 'local');
+        s.datasetId = d.id;
+        s.fields.price = d.bars[0].open;
+        s.method = new Decimal(s.fields.price).gt(0) ? 'fan' : 'period-range-chart';
+        if (s.method === 'period-range-chart') updateInputs(s, { inputSource: 'Attached dataset' });
+        s.fields.bars = String(Math.min(24, d.bars.length - 1));
+        await acceptImported(s, d, undefined, csvDestination);
+      }
+      return;
+    case 'confirm-study':
+      if (stagedStudy && currentDialog === 'study-report') {
+        const o = stagedStudy;
+        await acceptImported(o.study, o.data, o.evidence);
+        toast('Study reproduced in a new local copy.');
+      }
+      return;
+    case 'confirm-legacy':
+      if (stagedLegacy && currentDialog === 'legacy-report') {
+        const v = stagedLegacy;
+        await migrate(v);
+        await refreshLists();
+        goto('overview');
+        toast('Legacy import complete.');
+      }
+      return;
+    case 'legacy-backup': {
+      const legacy = (await read('settings', 'legacy-backup')) ?? captureLegacy(localStorage);
+      download('cyphr-atelier-redacted.json', JSON.stringify(legacy, null, 2));
+      return;
+    }
+    case 'watch-add':
+      showDialog(
+        'watch',
+        'Add instrument',
+        `<form id="watch-form"><label class="stack-field">Symbol<input name="symbol" required maxlength="80"></label><label class="stack-field">Manual price<input name="price" required inputmode="decimal"></label><p class="dialog-error"></p><button class="primary-btn">Save instrument</button></form>`,
+      );
+      return;
+  }
+}
+function selectBand(key: string) {
+  const rows = result.details?.[key];
+  if (!rows) return;
+  study.terrainBand = key;
+  remember();
+  void render();
+  showDialog(
+    'band',
+    key + ' constituents',
+    table(['Construction', 'Formula family', 'Raw level · points'], rows, key + ' constituents'),
+  );
+  triggerSelector = '[data-band="' + CSS.escape(key) + '"]';
+}
+document.addEventListener('click', (e) => {
+  const target = e.target instanceof Element ? e.target : null;
+  if (!target) return;
+  const band = target.closest<HTMLElement>('[data-band]');
+  if (band?.dataset.band) {
+    selectBand(band.dataset.band);
+    return;
+  }
+  const el = target.closest<HTMLElement>('button,a');
+  if (!el) {
+    const svg = target.closest<SVGSVGElement>('svg[data-domain-start]');
+    if (svg && screen === 'workspace' && study.method === 'fan') {
+      const box = svg.getBoundingClientRect();
+      const unit = ((e.clientX - box.left) / box.width) * 720;
+      const a = Number(svg.dataset.plotLeft),
+        b = Number(svg.dataset.plotRight);
+      if (unit >= a && unit <= b) {
+        const pin = Math.round(
+          Number(svg.dataset.domainStart) +
+            ((unit - a) / (b - a)) *
+              (Number(svg.dataset.domainEnd) - Number(svg.dataset.domainStart)),
+        );
+        void apply({ bars: String(Math.max(0, pin)) });
+      }
+    }
+    return;
+  }
+  if (el.closest('#evidence-root') || el.closest('[data-evidence]')) {
+    if (!el.dataset.screen && !el.dataset.action && !el.dataset.method) return;
+  }
+  if (
+    el instanceof HTMLAnchorElement &&
+    (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0)
+  )
+    return;
+  if (el.classList.contains('skip-link')) {
+    e.preventDefault();
+    document.getElementById('main')?.focus();
+    return;
+  }
+  const go = async () => {
+    if (el.dataset.screen) {
+      e.preventDefault();
+      goto(el.dataset.screen as Screen);
+      return;
+    }
+    if (el.dataset.method) {
+      e.preventDefault();
+      chooseMethod(el.dataset.method);
+      return;
+    }
+    if (el.dataset.action) {
+      e.preventDefault();
+      await onAction(el.dataset.action, el);
+      return;
+    }
+    if (el.dataset.openStudy) {
+      await openStudy(el.dataset.openStudy);
+      return;
+    }
+    if (el.dataset.angle) {
+      await apply({ angle: el.dataset.angle });
+      return;
+    }
+    if (el.hasAttribute('data-run-command')) {
+      const q = (document.getElementById('palette-query') as HTMLInputElement).value;
+      const c = command(q.trim());
+      if (c) chooseMethod(c.id, c.fields);
+      return;
+    }
+    if (el.dataset.example) {
+      const q = document.getElementById('palette-query') as HTMLInputElement;
+      q.value = el.dataset.example;
+      q.dispatchEvent(new Event('input', { bubbles: true }));
+      q.focus();
+      return;
+    }
+    if (el.dataset.watchUse) {
+      const w = watch.find((x) => x.id === el.dataset.watchUse);
+      if (w) {
+        const p = w.lastPrice ?? w.manualPrice;
+        if (!p) throw Error('Enter a manual price for this instrument.');
+        const s = newStudy(w.symbol, 'manual');
+        s.method = 'golden';
+        s.fields.price = p;
+        await acceptImported(s);
+      }
+      return;
+    }
+    if (el.dataset.watchRemove) {
+      await commit([{ bucket: 'watchlist', key: el.dataset.watchRemove, remove: true }]);
+      await refreshLists();
+      await render();
+      return;
+    }
+    if (el.dataset.history) {
+      const h = history.find((x) => x.id === el.dataset.history);
+      if (h?.methodId && h.replayable) {
+        const st = newStudy('Atelier · ' + h.alias, 'manual');
+        st.method = h.methodId;
+        updateInputs(st, h.values);
+        await acceptImported(st);
+      }
+      return;
+    }
+  };
+  void go().catch((err) => {
+    if (modal.open) showError(err, modal);
+    else toast(rawMessage(err));
+  });
+});
+document.addEventListener('input', (e) => {
+  const f = e.target as HTMLInputElement;
+  if (f.id === 'palette-query')
+    document.getElementById('palette-results')!.innerHTML = paletteResults(f.value);
+
+});
+document.addEventListener('change', (e) => {
+  const f = e.target as HTMLInputElement;
+  if (f.dataset.field && screen === 'workspace') {
+    void apply(
+      { [f.dataset.field]: f.value.trim().replaceAll(',', '').replace('−', '-').replace(/°$/, '') },
+      false,
+      undefined,
+      true,
+    );
+  }
+  if (f.id === 'pref-theme') {
+    prefs.theme = f.value as Prefs['theme'];
+    setTheme();
+    void updatePref('theme', f.value).catch(storageError);
+  }
+  if (f.form?.id === 'method-form') syncAtlasForm();
+  if (f.name === 'calendar' && f.form?.id === 'method-form') {
+    const v = allFields(f.form);
+    const next = structuredClone(study);
+    updateInputs(next, v);
+    const shape = { ...result, inputs: values(next) };
+    document.getElementById('main')!.innerHTML = workspace(next, shape, data);
+  }
+});
+document.addEventListener('submit', (e) => {
+  const form = e.target as HTMLFormElement;
+  const id = form.id;
+  if (!['method-form', 'new-form', 'conventions-form', 'import-form', 'watch-form'].includes(id))
+    return;
+  e.preventDefault();
+  const submit = async () => {
+    const v = allFields(form);
+    if (id === 'method-form') {
+      await apply(v, true);
+      return;
+    }
+    if (id === 'new-form') {
+      positive(v.price, 'price');
+      const s = newStudy(v.name, v.source === 'synthetic' ? 'synthetic' : 'manual');
+      s.fields.price = v.price;
+      const d = s.source === 'synthetic' ? await syntheticDataset(v.price) : undefined;
+      s.datasetId = d?.id ?? null;
+      await acceptImported(s, d);
+      return;
+    }
+    if (id === 'conventions-form') {
+      const st = structuredClone(study);
+      Object.assign(st.fields, { q: v.q, m: v.m, tick: v.tick, places: v.places, price: v.price });
+      if (v.direction) {
+        st.fanSign = v.direction === '-1' ? -1 : 1;
+        st.showOHLC = v.showOHLC !== 'no';
+      }
+      positive(v.q, 'q');
+      positive(v.m, 'm');
+      positive(v.tick, 'tick');
+      if (!/^\d+$/.test(v.places) || Number(v.places) > 50)
+        throw new FieldError('places', 'Choose 0 to 50 decimal places.');
+      const s = snapshot(st, data);
+      study = st;
+      result = s;
+      remember();
+      closeDialog();
+      await render();
+      return;
+    }
+    if (id === 'import-form') {
+      await previewImport(form);
+      return;
+    }
+    const p = positive(v.price, 'price').toString();
+    const sym = v.symbol.trim().toUpperCase();
+    if (!sym) throw Error('Enter a symbol.');
+    const w: Watch = {
+      id: 'manual:' + sym,
+      symbol: sym,
+      manualPrice: p,
+      lastPrice: null,
+      updatedAt: Date.now(),
+      feedStatus: 'manual',
+    };
+    await commit([{ bucket: 'watchlist', key: w.id, value: w }]);
+    await refreshLists();
+    closeDialog();
+    await render();
+  };
+  void submit().catch((err) => showError(err, modal.open ? modal : document));
+});
+document.addEventListener('keydown', (e) => {
+  const band = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-band]') : null;
+  if (band?.dataset.band && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    selectBand(band.dataset.band);
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    if (!ready) {
+      queuedPalette = true;
+      return;
+    }
+    showDialog('palette', 'Search the desk', palette());
+    return;
+  }
+  const f = e.target as HTMLInputElement;
+  if (e.key === 'Enter' && f.dataset?.field) {
+    e.preventDefault();
+    f.blur();
+    return;
+  }
+  if (e.key === 'Enter' && f.id === 'palette-query') {
+    e.preventDefault();
+    const c = command(f.value.trim());
+    if (c) chooseMethod(c.id, c.fields);
+    else modal.querySelector<HTMLButtonElement>('#palette-results button')?.click();
+    return;
+  }
+  if (e.key === 'ArrowDown' && f.id === 'palette-query') {
+    e.preventDefault();
+    modal.querySelector<HTMLButtonElement>('#palette-results button')?.focus();
+  }
+});
+window.addEventListener('popstate', followURL);
+async function boot() {
+  try {
+    if (hasLegacyData(localStorage) && !(await read('settings', 'legacy-backup')))
+      await migrate(parseLegacyBackup(captureLegacy(localStorage)));
+    prefs = (await read<Prefs>('settings', 'preferences')) ?? prefs;
+    studies = await list<Study>('studies');
+    await refreshLists();
+  } catch (e) {
+    storageError(e);
+  }
+  setTheme();
+  const prior =
+    studies.find((s) => s.id === prefs.active) ??
+    studies.slice().sort((a, b) => b.updated - a.updated)[0];
+  try {
+    if (prior) {
+      const input = prior.datasetId ? await read<Dataset>('datasets', prior.datasetId) : undefined;
+      if (prior.datasetId && !input) throw Error('The saved dataset is missing.');
+      const d = input ? await validateDataset(input) : undefined;
+      result = snapshot(prior, d);
+      study = structuredClone(prior);
+      data = d;
+      record = await read('research', prior.id);
+    } else {
+      data = await atlasDataset();
+      study.datasetId = data.id;
+      result = snapshot(study, data);
+      studies.push(structuredClone(study));
+      try {
+        await saveStudy(study, data);
+        await updatePref('active', study.id);
+      } catch (e) {
+        storageError(e);
+      }
+    }
+  } catch (e) {
+    toast('Saved study could not reopen. ' + rawMessage(e));
+    study = newStudy('Recovery study', 'manual');
+    data = undefined;
+    result = snapshot(study);
+  }
+  followURL();
+  ready = true;
+  if (queuedPalette) showDialog('palette', 'Search the desk', palette());
+  if (import.meta.env.PROD && location.protocol !== 'file:' && 'serviceWorker' in navigator) {
+    try {
+      const sw = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+      await navigator.serviceWorker.ready;
+      const status = () => {
+        offlineState = sw.waiting ? 'Update ready · close and reopen the app' : 'Available offline';
+        const label = document.getElementById('local-status');
+        if (label && !storageIssue) label.textContent = offlineState;
+      };
+      status();
+      sw.addEventListener('updatefound', () => {
+        const next = sw.installing;
+        next?.addEventListener('statechange', status);
+      });
+      void sw.update().catch(() => {});
+    } catch {
+      offlineState = 'Local session';
+    }
+  }
+}
+void boot().catch((e) => {
+  app.innerHTML = `<main><h1>Workspace could not open</h1><p>${esc(rawMessage(e))}</p><button class="btn" id="reload-workspace">Reload</button></main>`;
+  app.querySelector('#reload-workspace')?.addEventListener('click', () => location.reload());
+});

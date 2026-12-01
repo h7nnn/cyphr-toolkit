@@ -1,0 +1,198 @@
+import {
+  type CatalogContext,
+  type CatalogResult,
+  type Entry,
+  type Method,
+  type Values,
+  CatalogError,
+  define,
+  house,
+  table,
+} from './catalog-types';
+import { priceMethods } from './catalog-prices';
+import { timeMethods, supplyCustomFields } from './catalog-time';
+import { combinedMethods } from './catalog-combined';
+import { seasonalExtremes } from './seasonal-extremes';
+import { atlasPriceMethods } from './atlas-price-methods';
+import { atlasTapeMethods } from './atlas-tape-methods';
+import { structureMethods } from './catalog-structure';
+
+export type { CatalogContext, CatalogResult, Field, Group, Method, Values } from './catalog-types';
+export { CatalogError } from './catalog-types';
+export { cluster } from './catalog-combined';
+export const workspaceGroups = [
+  'Price',
+  'Time',
+  'Price × Time',
+  'Structure',
+  'Confluence',
+  'Evidence',
+] as const;
+const desk: Entry[] = [
+  define(
+    'home',
+    'Overview',
+    'Desk',
+    house,
+    'Open a saved study or choose an instrument.',
+    'Study and watchlist navigation.',
+    [],
+    () =>
+      table(
+        ['Desk', 'Destination'],
+        [
+          ['Workspace', 'Square of Nine'],
+          ['Research', 'Evidence'],
+          ['Print', 'Plate'],
+        ],
+        ['Open a study to inspect its inputs and provenance.'],
+      ),
+    ['overview'],
+  ),
+  define(
+    'instructions',
+    'Sourcebook',
+    'Desk',
+    house,
+    'Inspect a convention, its lineage and a worked case.',
+    'Search registered method records.',
+    [],
+    () =>
+      table(
+        ['Record', 'Available material'],
+        [
+          ['Construction', 'Formula, inputs and convention'],
+          ['Attribution', 'Edition or artifact locator'],
+          ['Evidence', 'Study-specific event ledger'],
+        ],
+        ['Open a method to inspect its source locator.'],
+      ),
+    ['sourcebook', 'manual'],
+  ),
+  define(
+    'numerology',
+    'Retired method',
+    'Archive',
+    house,
+    'This archived entry was retired.',
+    'Retired in the geometry workspace.',
+    [],
+    () =>
+      table(
+        ['Alternative', 'Research question'],
+        [
+          ['Square of Nine', 'What level follows a specified rotation?'],
+          ['Session counter', 'Which civil date or session follows an anchor?'],
+        ],
+        ['This archived method was retired. Select a supported geometry instrument.'],
+      ),
+    [],
+  ),
+];
+const entries = [
+  ...priceMethods,
+  ...timeMethods,
+  ...combinedMethods,
+  ...structureMethods,
+  ...atlasPriceMethods,
+  ...atlasTapeMethods,
+  seasonalExtremes,
+  ...desk,
+].map((method) => ({ ...method, fields: supplyCustomFields(method.fields) }));
+const byId = new Map(entries.map((m) => [m.id, m]));
+const aliases = new Map<string, string>();
+for (const m of entries)
+  for (const label of [m.id, m.name, ...m.aliases]) aliases.set(label.trim().toLowerCase(), m.id);
+export const methods: Method[] = entries.map(({ run: _run, ...m }) => m);
+const publicById = new Map(methods.map((m) => [m.id, m]));
+export function getMethod(id: string): Method | undefined {
+  return publicById.get(id) ?? publicById.get(aliases.get(id.toLowerCase()) ?? '');
+}
+export const legacyIds = [
+  'home',
+  'golden',
+  'vibration',
+  'reversal',
+  'sq9',
+  'angles',
+  'fanbox',
+  'numerology',
+  'pts',
+  'hex',
+  'wheel',
+  'conf',
+  'sq12',
+  'perm',
+  'bt',
+  'grid',
+  'range',
+  'pst',
+  'mass',
+  'qt',
+  'swing',
+  'tpe',
+  'half',
+  'sq5',
+  'oct',
+  'cyc',
+  'dz',
+  'sync',
+  'em',
+  'sqr',
+  'lm',
+  'heat',
+  'alert',
+  'backtest',
+  'sq144',
+  'fibtime',
+  'instructions',
+] as const;
+export function resolveLegacy(
+  id: string,
+  origin: 'panel' | 'history' = 'panel',
+  hint = '',
+): string | null {
+  const norm = id
+    .trim()
+    .toLowerCase()
+    .replace(/^#?\/?(?:pg-)?/, '');
+  if (norm === 'backtest' && origin === 'history') {
+    const projection = /\b(?:anchor\s*=|replay points?\b|projection ledger\b)/i.test(hint);
+    const touch = /\bO\s*=|\b(?:\d+\s*\/\s*6|node results|touch(?:ed| audit))\b/i.test(hint);
+    if (projection === touch) return null;
+    return projection ? 'bt' : 'backtest';
+  }
+  return aliases.get(norm) ?? null;
+}
+export function defaultsFor(id: string): Values {
+  const m = getMethod(id);
+  if (!m) throw new CatalogError('method', 'Unknown study method.');
+  return Object.fromEntries(m.fields.map((f) => [f.key, f.default]));
+}
+export function calculate(
+  id: string,
+  values: Values = {},
+  context: CatalogContext = {},
+): CatalogResult {
+  const known = getMethod(id),
+    m = known && byId.get(known.id);
+  if (!m) throw new CatalogError('method', 'Unknown study method.');
+  const v = { ...defaultsFor(m.id), ...values };
+  for (const f of m.fields) {
+    if (f.options && !f.options.includes(v[f.key]))
+      throw new CatalogError(f.key, 'Select a listed ' + f.label.toLowerCase() + '.');
+    if (typeof v[f.key] !== 'string')
+      throw new CatalogError(f.key, 'Enter a text or decimal value.');
+  }
+  const r = m.run(v, context);
+  return {
+    ...r,
+    metadata: {
+      methodId: m.id,
+      version: m.version,
+      origin: m.origin,
+      source: m.source,
+      ...r.metadata,
+    },
+  };
+}
