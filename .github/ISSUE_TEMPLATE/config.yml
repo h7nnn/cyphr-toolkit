@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Policy
+    url: https://github.com/h7nnn/cyphr-toolkit/security/policy
+    about: Please report security vulnerabilities privately via our Security Policy instead of opening a public issue.
+  - name: CYPHR Graticule Live Web App
+    url: https://cyphrlabs.net
+    about: Access the live static web application and documentation at cyphrlabs.net.
