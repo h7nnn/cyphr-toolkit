@@ -1,6 +1,5 @@
 # CYPHR Graticule
 ## Gann Research Atlas · Edition 2.0.1
-
 Gann Intelligence opens on an inspectable tape. Move the replay cursor to read the market data available at that bar. The price drawing, observed close and five research records update together. The Method index contains 53 executable instruments across six families. Sourcebook links the historical material to the conventions the instruments actually implement.
 
 ## Open the toolkit
@@ -41,7 +40,7 @@ For a site still running Atelier 18.2, the original rules and notification servi
 
 - Added the as-of research desk, physical study slices and downloadable research briefs. Changed the opening layout to an architectural spread with live OHLC and explicit chart scales. The cover and method diagrams are drawn from data. The light, dark, high-contrast and system appearances are local preferences.
 - Added historical half-week, weekly and monthly high-low charts, a three-point reversal chart, old-extreme retests, closing credits/debits, relative strength, volume and range, campaign comparison and an annual seasonal-extremes register. The half-week is an option in the period-chart instrument.
-- Added a searchable full-page method directory and a research library with edition-specific references, implementation choices, observed examples and pending attributions.
+- Added a searchable full-page method directory and a research library with edition-specific references. implementation choices, observed examples and pending attributions.
 - Added an offline single-file distribution. The portable study format, local migration bridge and 37 original Atelier destinations continue to work.
 
 ## Build and verify
@@ -69,3 +68,6 @@ The production build writes installable assets to `dist/` and the self-contained
 
 Historical sources support different levels of attribution. The Sourcebook marks printed charts, accessible edition text, compiled lessons, contents-only references and unresolved variants. The bundled comparisons describe their own inputs and study windows. Browser acceptance covers the tested Chromium build. Exchange holiday calendars, licensed live prices and field performance require separate data or measurement.
 
+## Contributing & Security
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for prerequisites and verification steps, [SECURITY.md](./SECURITY.md) for vulnerability reporting, [CHANGELOG.md](./CHANGELOG.md) for release history, and [LICENSE](./LICENSE) for the MIT License.
