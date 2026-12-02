@@ -18,10 +18,10 @@
   <p>
     <a href="#open-the-toolkit">Quick Start</a> ·
     <a href="#what-is-inside">What's Inside</a> ·
+    <a href="#architecture-at-a-glance">Architecture</a> ·
     <a href="#walkthrough-and-verification">Walkthrough</a> ·
-    <a href="#build-and-verify">Build &amp; Verify</a> ·
-    <a href="./SECURITY.md">Security</a> ·
-    <a href="./CHANGELOG.md">Changelog</a>
+    <a href="#research-and-documentation-index">Research Docs</a> ·
+    <a href="#build-and-verify">Build &amp; Verify</a>
   </p>
 </div>
 
@@ -40,6 +40,19 @@ The Method index ships with **53 executable instruments** across six families, p
 | **Exact Math** | Built on `decimal.js` and checked against a Python mathematical oracle (`test:oracle`) so detents, angles, and exports agree down to the decimal. |
 | **Offline & Portable** | Ships both as an installable web app (`dist/`) and a single self-contained `CYPHR-GRATICULE.html` file with checksummed study JSON and `3840 x 2160` PNG plate exports. |
 | **Hardened Static Build** | Zero serverless handlers, strict CSP (`default-src 'none'; script-src 'self'`), HSTS, validated UTF-8 CSV/JSON imports (up to 32 MiB and 100,000 bars), and passing CodeQL scans. |
+
+## Architecture at a glance
+
+```mermaid
+flowchart LR
+  A[CSV / Study JSON / Seeded Tape] --> B[UTF-8 Validation & Normalization]
+  B --> C[Local Web Worker + decimal.js]
+  C --> D[As-of Desk · 53 Instruments · Sourcebook]
+  D --> E[CSV · 3840x2160 PNG · PDF · Checksummed JSON]
+  C -. Verified by .-> F[Python Oracle · scripts/oracle.py]
+```
+
+For full build pipeline details, directory layout, and security invariants, read [ARCHITECTURE.md](./ARCHITECTURE.md).
 
 ## Open the toolkit
 
@@ -81,9 +94,25 @@ The Method index ships with **53 executable instruments** across six families, p
 
 </details>
 
+## Research and documentation index
+
+| Document | Focus |
+| :--- | :--- |
+| [ARCHITECTURE.md](./ARCHITECTURE.md) | System data flow, dual build pipeline, directory layout, and security invariants |
+| [docs/sourcebook.md](./docs/sourcebook.md) | Primary-source attribution tiers and historical bibliography |
+| [docs/atlas-research.md](./docs/atlas-research.md) | Atlas research design and analytical methodology |
+| [docs/research-price.md](./docs/research-price.md) | Price geometry, chart scaling, and retest conventions |
+| [docs/research-tape.md](./docs/research-tape.md) | Tape replay and seasonal-extremes study protocols |
+| [docs/evidence.md](./docs/evidence.md) | Matched-twin experiment and evidence evaluation rules |
+| [docs/catalog-parity.md](./docs/catalog-parity.md) | 53-instrument catalog and Atelier module parity |
+| [docs/migration.md](./docs/migration.md) & [ledger](./docs/migration-ledger.md) | Local migration guide and 37-destination parity ledger |
+| [docs/security-audit.md](./docs/security-audit.md) | 14-item security audit, applied fixes, and containment steps |
+| [docs/verification.md](./docs/verification.md) & [atlas-validation.md](./docs/atlas-validation.md) | Release verification, mobile measurements, and browser checks |
+| [docs/assets.md](./docs/assets.md) | Typography, generated plates, and visual asset inventory |
+
 ## Build and verify
 
-Requires **Node.js 22.12+ or 24**, **npm**, and **Python 3** (plus Chromium at `/usr/bin/chromium` or `CHROMIUM_PATH` for browser tests, Poppler for PDF checks, and FFmpeg for walkthroughs).
+Requires **Node.js 22.12+ or 24** (see `.nvmrc`), **npm**, and **Python 3** (plus Chromium at `/usr/bin/chromium` or `CHROMIUM_PATH` for browser tests, Poppler for PDF checks, and FFmpeg for walkthroughs).
 
 ```bash
 npm ci
@@ -98,9 +127,11 @@ node scripts/demo.mjs
 
 Longer tapes compute observations and geometry in a local web worker while keeping the latest requested cutoff. The browser suite exercises a 10,000-bar import, rapid cursor scrubbing, and missing-volume edge cases.
 
-## Contributing, Security & License
+## Contributing, Support, Citation & License
 
-- Want to help? Read [CONTRIBUTING.md](./CONTRIBUTING.md) and our [Code of Conduct](./CODE_OF_CONDUCT.md).
-- Found a security issue? Report it privately via [SECURITY.md](./SECURITY.md).
-- Full release history lives in [CHANGELOG.md](./CHANGELOG.md).
-- Licensed under the [MIT License](./LICENSE).
+- **Contribute:** Read [CONTRIBUTING.md](./CONTRIBUTING.md) and our [Code of Conduct](./CODE_OF_CONDUCT.md).
+- **Get help:** See [SUPPORT.md](./SUPPORT.md) for bug reports, instrument proposals, and maintainer contact.
+- **Security:** Report vulnerabilities privately per [SECURITY.md](./SECURITY.md).
+- **Release history:** Track changes in [CHANGELOG.md](./CHANGELOG.md).
+- **Cite this work:** Use GitHub's **Cite this repository** button in the sidebar or [`CITATION.cff`](./CITATION.cff).
+- **License:** Released under the [MIT License](./LICENSE).

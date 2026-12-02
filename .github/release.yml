@@ -1,0 +1,23 @@
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+    authors:
+      - dependabot
+  categories:
+    - title: Security & Hardening
+      labels:
+        - security
+    - title: Instruments & Quantitative Math
+      labels:
+        - enhancement
+        - math
+    - title: Bug Fixes
+      labels:
+        - bug
+    - title: Documentation & Research
+      labels:
+        - documentation
+    - title: Other Changes
+      labels:
+        - "*"
