@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+title: "CYPHR Graticule: Local-first Gann Research Atlas"
+message: "If you reference CYPHR Graticule, its mathematical oracle, or its Sourcebook in research or software, please cite it using this metadata."
+type: software
+authors:
+  - family-names: Hassan
+    given-names: Muhammad
+    email: admin@cyphrlabs.net
+version: "2.0.1"
+date-released: "2026-12-01"
+license: MIT
+url: "https://cyphrlabs.net"
+repository-code: "https://github.com/h7nnn/cyphr-toolkit"
+keywords:
+  - w-d-gann
+  - market-geometry
+  - quantitative-finance
+  - square-of-nine
+  - local-first
+  - typescript
