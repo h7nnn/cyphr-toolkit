@@ -1,145 +1,106 @@
 <div align="center">
+  <a href="https://cyphrlabs.net">
+    <img src="./public/wireframe.webp" alt="CYPHR Graticule Wireframe Bat" width="240" />
+  </a>
 
-<img src="public/wireframe.webp" alt="CYPHR Graticule wireframe bat logo" width="160" />
+  <h1>CYPHR GRATICULE</h1>
+  <p><strong>Local-first W.D. Gann Research Atlas (Edition 2.0.1)</strong></p>
+  <p>Inspectable market geometry, 53 executable instruments, decimal-exact arithmetic, and zero black-box math.</p>
 
-<h1>CYPHR Graticule</h1>
+  <p>
+    <a href="https://cyphrlabs.net"><img src="https://img.shields.io/badge/LAUNCH_APP-CYPHRLABS.NET-090B10?style=for-the-badge&logo=vercel&logoColor=F8FAFC" alt="Live App" /></a>
+    <a href="https://github.com/h7nnn/cyphr-toolkit/releases/tag/v2.0.1"><img src="https://img.shields.io/badge/RELEASE-v2.0.1-111318?style=for-the-badge&logo=github&logoColor=E2E8F0" alt="Release v2.0.1" /></a>
+    <a href="https://github.com/h7nnn/cyphr-toolkit/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/h7nnn/cyphr-toolkit/ci.yml?branch=main&style=for-the-badge&label=CI&color=181B22" alt="CI Status" /></a>
+    <a href="https://github.com/h7nnn/cyphr-toolkit/actions/workflows/codeql.yml"><img src="https://img.shields.io/github/actions/workflow/status/h7nnn/cyphr-toolkit/codeql.yml?branch=main&style=for-the-badge&label=CODEQL&color=181B22" alt="CodeQL Status" /></a>
+    <a href="./LICENSE"><img src="https://img.shields.io/badge/LICENSE-MIT-090B10?style=for-the-badge" alt="MIT License" /></a>
+  </p>
 
-<p><strong>Local-first W.D. Gann Research Atlas (Edition 2.0.1)</strong></p>
-
-<p>
-  <a href="https://cyphrlabs.net"><kbd>WEBSITE: cyphrlabs.net</kbd></a>&nbsp;
-  <a href="/h7nnn/cyphr-toolkit/releases/tag/v2.0.1"><kbd>RELEASE: v2.0.1</kbd></a>&nbsp;
-  <a href="/h7nnn/cyphr-toolkit/actions/workflows/ci.yml"><kbd>CI &amp; SECURITY: ci.yml</kbd></a>&nbsp;
-  <a href="/h7nnn/cyphr-toolkit/actions/workflows/codeql.yml"><kbd>CODEQL: codeql.yml</kbd></a>&nbsp;
-  <a href="LICENSE"><kbd>LICENSE: MIT</kbd></a>
-</p>
-
-<p>
-  <a href="#quick-start">Quick Start</a> ·
-  <a href="#what-is-inside">What's Inside</a> ·
-  <a href="#walkthrough">Walkthrough</a> ·
-  <a href="#build--test">Build &amp; Test</a> ·
-  <a href="#security">Security</a> ·
-  <a href="#changelog">Changelog</a>
-</p>
-
+  <p>
+    <a href="#open-the-toolkit">Quick Start</a> ·
+    <a href="#what-is-inside">What's Inside</a> ·
+    <a href="#walkthrough-and-verification">Walkthrough</a> ·
+    <a href="#build-and-verify">Build &amp; Verify</a> ·
+    <a href="./SECURITY.md">Security</a> ·
+    <a href="./CHANGELOG.md">Changelog</a>
+  </p>
 </div>
 
 ---
 
-CYPHR Graticule is a local-first research desk for W.D. Gann market geometry. Instead of static screenshots or black-box indicators, it opens directly onto an inspectable market tape where you can step bar by bar with the replay cursor and watch price drawings, observed closes, and five linked research records update together.
+**CYPHR Graticule** opens straight onto an inspectable market tape. Move the replay cursor to any bar, and the price drawing, observed close, and five research records update together with zero hidden lookahead.
 
-Under the hood, the Method index ships 53 executable instruments across six families, paired with a Sourcebook that connects historical reference material to the exact mathematical conventions each instrument implements. Everything runs locally in your browser with no external data dependencies.
-
----
-
-## Quick Start
-
-You can run CYPHR Graticule either as a self-contained single HTML file or as an installable local web app.
-
-### Option 1: Single-file offline edition
-
-Open `CYPHR-GRATICULE.html` from the release archive (or `release/CYPHR-GRATICULE.html` after building) in a modern Chromium browser. It bundles its fonts, calculation workers, source notes, and offline research tools in one file. Use a portable study JSON to save your work or move studies across browsers and devices.
-
-### Option 2: Installable web app
-
-From the unpacked archive or repository root, start the included loopback server:
-
-```sh
-node scripts/serve.mjs
-```
-
-Open `127.0.0.1:4173` in your browser. Once the footer shows **Available offline**, your browser has cached the app. Stick to the same origin and browser profile when returning to saved studies. For HTTPS hosting, publish only `dist/` and return `404` for missing paths (hash navigation works at both root and subdirectories, and the source archive should stay outside the site directory).
-
----
+The Method index ships with **53 executable instruments** across six families, paired with an attributed **Sourcebook** that ties each formula back to the historical text it came from.
 
 ## What is inside
 
-| Workspace / Component | Purpose | Key Details |
-| :--- | :--- | :--- |
-| **Gann Intelligence** | As-of market tape & replay desk | Live OHLC spread with explicit scales, replay cursor, and five synchronized research records |
-| **Method Index** | Searchable instrument directory | 53 executable instruments across six families, URL-preserved filters, and inspectable inputs/outputs |
-| **Sourcebook** | Historical attribution & specs | Links original Gann material to exact implementation choices, examples, and pending attributions |
-| **Evidence Lab** | Independent synthetic testing | Paired window comparisons with deterministic verdicts (e.g., `Insufficient data` when thresholds are unmet) |
-| **Import Data** | Local CSV & JSON ingestion | Validates UTF-8 CSV (`timestamp,open,high,low,close` + optional `volume`) and JSON up to 32 MiB / 100,000 bars |
-| **Plate & Export** | Publication & portable studies | Exports CSV, 3840 x 2160 PNG, print/PDF, and checksummed study JSON verified on reopen |
-| **Command Palette** | Fast keyboard navigation | Open with `Ctrl K` or `Cmd K` (for example: `sq9 23450 +90` or `fan 23450 u=2.5 bars=24`) |
+| Area | What it actually does |
+| :--- | :--- |
+| **Gann Intelligence** | As-of replay desk with live OHLC, explicit chart scales, physical point-in-time study slices, and one-click Markdown research dossiers. |
+| **53 Instruments** | Square of Nine, angle fans, half-week/weekly/monthly high-low charts, three-point reversals, old-extreme retests, seasonal extremes, and campaign comparisons. |
+| **Exact Math** | Built on `decimal.js` and checked against a Python mathematical oracle (`test:oracle`) so detents, angles, and exports agree down to the decimal. |
+| **Offline & Portable** | Ships both as an installable web app (`dist/`) and a single self-contained `CYPHR-GRATICULE.html` file with checksummed study JSON and `3840 x 2160` PNG plate exports. |
+| **Hardened Static Build** | Zero serverless handlers, strict CSP (`default-src 'none'; script-src 'self'`), HSTS, validated UTF-8 CSV/JSON imports (up to 32 MiB and 100,000 bars), and passing CodeQL scans. |
 
----
+## Open the toolkit
 
-## Walkthrough
+- **Use it live:** Open [cyphrlabs.net](https://cyphrlabs.net) in any modern browser.
+- **Single-file offline build:** Open `CYPHR-GRATICULE.html` from the release archive (or `release/CYPHR-GRATICULE.html` after a local build) in Chromium. It bundles its fonts, calculation workers, source notes, and tools in one file. Use portable study JSON to move work between browsers or devices.
+- **Local installable web app:** Unpack the archive, run `node scripts/serve.mjs`, and open `http://127.0.0.1:4173/`. Once the footer says **Available offline**, the app is cached locally. For HTTPS hosting, publish only `dist/` and return 404 for missing paths.
+
+## Walkthrough and verification
 
 <details>
-<summary><strong>1. Reading a market tape</strong></summary>
+<summary><strong>1. Read a tape &amp; import your own CSV</strong></summary>
 
-1. Open **Intelligence**. The initial study loads 64 simulated weekday bars starting at `23,450` points, displaying date, source, quote unit, and observation count.
-2. Move the **Replay cursor** (or use its Previous / Next buttons). Open any row in **Observation ledger** to inspect the arithmetic, input observations, timing, and historical reference. Note that the angle fan uses the displayed range divided by elapsed observed bars, so its visual angle depends on both axis scales.
-3. Switch the study appearance or toggle the **Research prompt** to explore a Markdown dossier for the selected date.
-4. Open **Methods** to filter by terms such as `three point`, `volume`, `anniversary`, or an Atelier label. Family filters and search compose cleanly and persist in the URL.
-5. Choose **Import data** to load a CSV with `timestamp,open,high,low,close` (and optional `volume`). Review the timezone, symbol, quote unit, adjustment status, and normalization report, then open **Intelligence** on your imported study.
+1. Open **Intelligence**. The starter study has 64 simulated weekday bars beginning at 23,450 points so you can test every tool immediately.
+2. Move the **Replay cursor** (or step bar by bar) and open any row in the **Observation ledger** to inspect the arithmetic, inputs, timing, and source reference.
+3. Click **Save a ... study through this bar** to cut a physical slice that ends at that exact cutoff, or **Download research prompt** to export a Markdown brief.
+4. Open **Methods** to filter all 53 instruments by family or keyword (*three point*, *volume*, *anniversary*, or an Atelier label).
+5. Choose **Import data** to load your own CSV (`timestamp,open,high,low,close`, optional `volume`) and inspect the normalization report before opening it on the desk.
 
 </details>
 
 <details>
-<summary><strong>2. Reproducing constructions</strong></summary>
+<summary><strong>2. Reproduce exact constructions (quick math checks)</strong></summary>
 
-- **Square of Nine:** An anchor of `23,450` yields `23,603.38` at `+90 deg`, and the next detent yields `23,641.81` at `+112.5 deg`. The drawing, highlighted neighbor, inspector, and exports all share the same calculation.
-- **Angle fan:** `2.50` points per bar reaches `23,510.00` at bar 24. Changing the scale to `5.00` updates the value to `23,570.00`.
-- **Evidence:** The independent synthetic experiment evaluates 24 four-bar windows. Its method touches eight windows and its fixed matched twin touches nine, yielding a paired difference of `-4.2` percentage points and a verdict of **Insufficient data**.
-- **Plate:** Exports CSV, `3840 x 2160` PNG, print/PDF, and a checksummed study JSON. Reopening a portable study verifies its checksum and recomputes raw outputs.
-- **Command palette:** Press `Ctrl K` or `Cmd K` and run commands such as `sq9 23450 +90` or `fan 23450 u=2.5 bars=24` to jump straight to an instrument with those parameters.
+- **Square of Nine:** Anchor `23,450` gives `23,603.38` at `+90°` and `23,641.81` at `+112.5°` across the drawing, inspector, and exports.
+- **Angle fan:** `2.50` points per bar gives `23,510.00` at bar 24; switching scale to `5.00` gives `23,570.00`.
+- **Evidence:** The bundled synthetic experiment runs 24 four-bar windows (8 method touches vs 9 matched-twin touches, `-4.2` percentage points, verdict: **Insufficient data**).
+- **Command palette (`Ctrl K` / `Cmd K`):** Type `sq9 23450 +90` or `fan 23450 u=2.5 bars=24` to jump straight into an instrument pre-loaded with those values.
+- **Plate exports:** Export CSV, `3840 x 2160` PNG, print/PDF, or checksummed study JSON that verifies integrity and recomputes raw output on reopen.
 
 </details>
 
 <details>
-<summary><strong>3. What changed in Edition 2.0 & 2.0.1</strong></summary>
+<summary><strong>3. What changed in Edition 2.0 &amp; 2.0.1</strong></summary>
 
-**Edition 2.0.1**
-- Resolved all CodeQL high-severity sanitization findings and hardened Content Security Policy (CSP) and HSTS headers.
-- Updated visual identity to use the wireframe-bat logo across the masthead, install icons, and exported plates (served separately in the installable build and embedded in the standalone HTML edition).
-- Enforced strict input validation and output encoding for stored research fields, supporting UTF-8 CSV and JSON imports up to `32 MiB` and `100,000` bars.
-
-**Edition 2.0**
-- Introduced the as-of research desk, physical study slices, downloadable research briefs, and an architectural opening spread with live OHLC and explicit chart scales.
-- Expanded the suite to 53 executable instruments, adding historical half-week, weekly, and monthly high-low charts, a three-point reversal chart, old-extreme retests, closing credits/debits, relative strength, volume and range, campaign comparison, and an annual seasonal-extremes register.
-- Added the full-page searchable Method directory, Sourcebook library, and the single-file offline distribution (`release/CYPHR-GRATICULE.html`) while keeping the portable study format, local migration bridge, and 37 original Atelier destinations compatible.
+- Built the as-of research desk, physical study slices, downloadable Markdown briefs, and data-drawn cover/method diagrams with light, dark, high-contrast, and system themes.
+- Added half-week, weekly, and monthly high-low charts, three-point reversals, old-extreme retests, closing credits/debits, relative strength, volume and range, campaign comparison, and an annual seasonal-extremes register.
+- Added the full-page Method directory, edition-specific Sourcebook, offline single-file HTML build, and local migration bridge for 37 original Atelier destinations.
+- **Edition 2.0.1 security patch:** Removed legacy Atelier 18.2 serverless handlers, resolved all CodeQL alerts, hardened headers in `vercel.json`, and embedded the wireframe-bat identity across both builds. See [SECURITY.md](./SECURITY.md) for containment details.
 
 </details>
 
----
+## Build and verify
 
-## Build & Test
+Requires **Node.js 22.12+ or 24**, **npm**, and **Python 3** (plus Chromium at `/usr/bin/chromium` or `CHROMIUM_PATH` for browser tests, Poppler for PDF checks, and FFmpeg for walkthroughs).
 
-Install dependencies, build both the web app and standalone release bundle, and run the verification and test suites:
-
-```sh
+```bash
 npm ci
 npm run build
-npm run verify
-npm run test
+npm run test:oracle
+npm test
+npm run test:e2e
+npm run test:atlas
+node scripts/atlas-performance.mjs
+node scripts/demo.mjs
 ```
 
-- `npm run build` outputs the installable web app to `dist/` and the single-file offline bundle to `release/CYPHR-GRATICULE.html`.
-- `npm run verify` runs build integrity and project verification checks.
-- `npm run test` executes the automated test suite.
+Longer tapes compute observations and geometry in a local web worker while keeping the latest requested cutoff. The browser suite exercises a 10,000-bar import, rapid cursor scrubbing, and missing-volume edge cases.
 
----
+## Contributing, Security & License
 
-## Security
-
-CYPHR Graticule validates local files before parsing and encodes stored research fields before rendering. If you are migrating from an older Atelier 18.2 deployment, review the containment and remediation notes:
-
-- [Security Policy](SECURITY.md)
-- [14-Item Security Audit](docs/security-audit.md)
-- [Atelier Containment Instructions](adapters/atelier-containment/README.md)
-
----
-
-## Changelog
-
-See [CHANGELOG.md](CHANGELOG.md) for the full release history, including Edition 2.0 and Edition 2.0.1 details.
-
-### Additional Documentation & Project Links
-
-- **Architecture & Methods:** [Architecture](docs/architecture.md) · [Methods](docs/methods.md) · [Source Map](docs/source-map.md) · [Evidence](docs/evidence.md)
-- **Community & Governance:** [Contributing](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [License (MIT)](LICENSE)
+- Want to help? Read [CONTRIBUTING.md](./CONTRIBUTING.md) and our [Code of Conduct](./CODE_OF_CONDUCT.md).
+- Found a security issue? Report it privately via [SECURITY.md](./SECURITY.md).
+- Full release history lives in [CHANGELOG.md](./CHANGELOG.md).
+- Licensed under the [MIT License](./LICENSE).
