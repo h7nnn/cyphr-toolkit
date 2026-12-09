@@ -118,9 +118,7 @@ function directoryUrl(query = '', family?: Family) {
   return query ? `${base}?${new URLSearchParams({ q: query })}` : base;
 }
 
-function sourceLabel(method: Method) {
-  return method.source.replace('ATELIER v18.2 · index.html · ', 'Atelier v18.2 · ');
-}
+
 
 function methodRow(entry: IndexEntry, query: string) {
   const { method } = entry;
@@ -134,8 +132,7 @@ function methodRow(entry: IndexEntry, query: string) {
     <a class="dir-row" data-method="${esc(method.id)}" href="#/workspace/${encodeURIComponent(method.id)}" aria-labelledby="${id}" aria-describedby="${id}-question">
       <div class="dir-row-name"><h3 id="${id}">${esc(method.name)}</h3>${archivedLabel}</div>
       <p class="dir-question" id="${id}-question">${esc(method.description)}</p>
-      <div class="dir-origin"><span>${esc(method.origin)}</span><small>${esc(sourceLabel(method))}</small></div>
-      <span class="dir-open" aria-hidden="true">${icon('upRight', 16)}</span>
+      <div class="dir-origin"><span>${esc(method.origin)}</span></div>
     </a>
   </li>`;
 }

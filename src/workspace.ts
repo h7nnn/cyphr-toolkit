@@ -1,6 +1,6 @@
 import type { Study } from './store';
 import type { Dataset } from './data';
-import { figure } from './exports';
+import { fanBars, figure } from './exports';
 import { getMethod } from './catalog';
 import { Decimal, spiral } from './core';
 import { angleText, esc, grouped, icon, table } from './html';
@@ -10,10 +10,10 @@ export const button = (act: string, label: string, ic = '', cls = 'btn') =>
 export const methodButton = (id: string, txt: string, cls = 'btn', ic = '') =>
   `<button type="button" class="${cls}" data-method="${esc(id)}">${ic ? icon(ic, 16) : ''}${esc(txt)}</button>`;
 export const dataTag = (st: Study) =>
-  `<span class="data-tag"><i></i>${st.source === 'synthetic' ? 'Synthetic' : st.source === 'local' ? 'Local OHLC' : 'Manual'}</span>`;
+  `<span class="data-tag"><i></i>${st.source === 'synthetic' ? 'Synthetic' : st.source === 'market' ? 'Kraken snapshot' : st.source === 'local' ? 'Local OHLC' : 'Manual'}</span>`;
 const field = (key: string, label: string, value: string, unit: string, extra = '') =>
   `<label class="control-label" for="field-${key}"><span>${label}</span>${extra}</label><div class="input-unit"><input id="field-${key}" data-field="${key}" inputmode="decimal" value="${esc(value)}" autocomplete="off"><span>${esc(unit)}</span></div>`;
-function figuresTable(s: Snapshot, data?: Dataset) {
+function figuresTable(st: Study, s: Snapshot, data?: Dataset) {
   if (s.methodId === 'rotation')
     return table(
       ['N ↓ / E →', ...['−4', '−3', '−2', '−1', '0', '1', '2', '3', '4']],
@@ -22,7 +22,7 @@ function figuresTable(s: Snapshot, data?: Dataset) {
     );
   return table(
     ['Elapsed bar', 'Timestamp (UTC)', 'Open', 'High', 'Low', 'Close'],
-    (data?.bars ?? []).map((b, i) => [String(i), b.timestamp, b.open, b.high, b.low, b.close]),
+    fanBars(st, s, data).map((b, i) => [String(i), b.timestamp, b.open, b.high, b.low, b.close]),
     'OHLC data coordinates',
   );
 }
@@ -39,7 +39,7 @@ function figureBoard(st: Study, s: Snapshot, data?: Dataset) {
         ['table', 'Table'],
       ];
   const selected = st.figureTable ? 'table' : rot ? st.projection : 'plot';
-  return `<section class="drawing" aria-label="${rot ? 'Integer spiral' : 'Calibrated fan'}"><div class="draw-head"><span class="draw-label">${icon(rot ? 'target' : 'fan', 18)}${rot ? 'Rotation drawing' : 'Fan drawing'}</span><div class="view-switch" aria-label="Drawing view">${toggles.map(([k, label]) => `<button type="button" data-action="view-${k}" aria-pressed="${selected === k}">${label}</button>`).join('')}</div></div><div class="drawing-body ${st.figureTable ? 'drawing-table' : ''}">${st.figureTable ? figuresTable(s, data) : figure(st, s, data)}</div><div class="draw-foot"><span><i class="index-line"></i>${rot ? 'Selected rotation' : '1×1 ordinate'}</span><span class="drawing-note">${rot ? '0° east · positive counterclockwise' : 'Linear price axis · elapsed bars'}</span></div>${!rot && !st.figureTable ? `<div class="camera"><span>Camera</span>${button('pan-left', 'Pan left', 'left', 'micro')}${button('pan-right', 'Pan right', 'right', 'micro')}${button('zoom-in', 'Zoom in', 'plus', 'micro')}${button('zoom-out', 'Zoom out', 'minus', 'micro')}</div>` : ''}</section>`;
+  return `<section class="drawing" aria-label="${rot ? 'Integer spiral' : 'Calibrated fan'}"><div class="draw-head"><span class="draw-label">${icon(rot ? 'target' : 'fan', 18)}${rot ? 'Rotation drawing' : 'Fan drawing'}</span><div class="view-switch" aria-label="Drawing view">${toggles.map(([k, label]) => `<button type="button" data-action="view-${k}" aria-pressed="${selected === k}">${label}</button>`).join('')}</div></div><div class="drawing-body ${st.figureTable ? 'drawing-table' : ''}">${st.figureTable ? figuresTable(st, s, data) : figure(st, s, data)}</div><div class="draw-foot"><span><i class="index-line"></i>${rot ? 'Selected rotation' : 'Gann 1×1 level'}</span><span class="drawing-note">${rot ? '0° east · positive counterclockwise' : 'Linear price axis · elapsed bars'}</span></div>${!rot && !st.figureTable ? `<div class="camera"><span>Camera</span>${button('pan-left', 'Pan left', 'left', 'micro')}${button('pan-right', 'Pan right', 'right', 'micro')}${button('zoom-in', 'Zoom in', 'plus', 'micro')}${button('zoom-out', 'Zoom out', 'minus', 'micro')}</div>` : ''}</section>`;
 }
 function neighbors(s: Snapshot) {
   const selected = s.inputs.angle;
@@ -56,7 +56,7 @@ function ratios(s: Snapshot) {
 function controlPanel(st: Study, s: Snapshot) {
   const rot = s.methodId === 'rotation',
     v = s.inputs;
-  return `<section class="control-panel"><div class="readout"><div class="control-label cap"><span class="readout-label"><i></i>${rot ? 'Constructed level' : '1×1 ordinate'}</span><span class="unit-chip">${esc(s.units)}</span></div><output id="reading" aria-live="polite" class="${s.status === 'outside-domain' ? 'domain' : ''}">${esc(grouped(s.reading))}</output></div><div class="input-block">${field('price', 'Anchor price', v.price, s.units)}${rot ? `<label for="field-angle" class="control-label"><span>Rotation</span><small>22.5° detents</small></label><div class="detent"><button type="button" data-action="prev" aria-label="Previous detent">${icon('minus', 17)}</button><input id="field-angle" data-field="angle" inputmode="decimal" value="${esc(angleText(v.angle))}" aria-label="Signed rotation in degrees"><button type="button" data-action="next" aria-label="Next detent">${icon('plus', 17)}</button></div>` : `<div class="split-fields"><div>${field('u', 'Calibrated scale', v.u, (s.units === 'points' ? 'pts' : s.units) + '/bar')}</div><div>${field('bars', 'Pinned bar', v.bars, 'bar')}</div></div>`}<button class="scale-note" data-action="conventions">${rot ? 'Quote scale ' + esc(v.q) + ' <b>·</b> Root multiplier ' + esc(v.m) : 'Linear scale <b>·</b> ' + (st.fanSign === 1 ? 'Ascending' : 'Descending')} ${icon('settings', 12)}</button><div class="form-error" id="field-error" role="status"></div></div><div class="inspect-action">${button('inspect', 'Inspect calculation ' + icon('upRight', 17), '', 'primary-btn')}</div></section>`;
+  return `<section class="control-panel"><div class="readout"><div class="control-label cap"><span class="readout-label"><i></i>${rot ? 'Constructed level' : 'Gann 1×1 level'}</span><span class="unit-chip">${esc(s.units)}</span></div><output id="reading" aria-live="polite" class="${s.status === 'outside-domain' ? 'domain' : ''}">${esc(grouped(s.reading))}</output></div><div class="input-block">${field('price', 'Anchor price', v.price, s.units)}${rot ? `<label for="field-angle" class="control-label"><span>Rotation</span><small>22.5° detents</small></label><div class="detent"><button type="button" data-action="prev" aria-label="Previous detent">${icon('minus', 17)}</button><input id="field-angle" data-field="angle" inputmode="decimal" value="${esc(angleText(v.angle))}" aria-label="Signed rotation in degrees"><button type="button" data-action="next" aria-label="Next detent">${icon('plus', 17)}</button></div>` : `<div class="split-fields"><div>${field('u', 'Calibrated scale', v.u, (s.units === 'points' ? 'pts' : s.units) + '/bar')}</div><div>${field('bars', 'Pinned bar', v.bars, 'bar')}</div></div>`}<button class="scale-note" data-action="conventions">${rot ? 'Quote scale ' + esc(v.q) + ' <b>·</b> Root multiplier ' + esc(v.m) : 'Linear scale <b>·</b> ' + (st.fanSign === 1 ? 'Ascending' : 'Descending')} ${icon('settings', 12)}</button><div class="form-error" id="field-error" role="status"></div></div><div class="inspect-action">${button('inspect', 'Inspect calculation ' + icon('upRight', 17), '', 'primary-btn')}</div></section>`;
 }
 export function head(st: Study, s: Snapshot) {
   const spec = getMethod(s.methodId)!;
@@ -67,7 +67,7 @@ export function workspace(st: Study, s: Snapshot, data?: Dataset) {
   const rot = s.methodId === 'rotation';
   return (
     head(st, s) +
-    `<div class="desk-grid"><div class="mobile-reading"><span>${rot ? 'Constructed level' : '1×1 ordinate'}</span><strong>${esc(grouped(s.reading))}</strong> <small>${esc(s.units)}</small></div>${figureBoard(st, s, data)}${controlPanel(st, s)}</div>${rot ? neighbors(s) : ratios(s)}<div class="workspace-meta"><span>${icon('layers', 15)}${esc(s.origin)}</span>${button('conventions', 'Study settings', 'settings', 'text-btn')}${!rot ? button('scale-lens', 'Scale Lens', 'fan', 'text-btn') : ''}</div>`
+    `<div class="desk-grid"><div class="mobile-reading"><span>${rot ? 'Constructed level' : 'Gann 1×1 level'}</span><strong>${esc(grouped(s.reading))}</strong> <small>${esc(s.units)}</small></div>${figureBoard(st, s, data)}${controlPanel(st, s)}</div>${rot ? neighbors(s) : ratios(s)}<div class="workspace-meta"><span>${icon('layers', 15)}${esc(s.origin)}</span>${button('conventions', 'Study settings', 'settings', 'text-btn')}${!rot ? button('scale-lens', 'Price scale comparison', 'fan', 'text-btn') : ''}</div>`
   );
 }
 function generic(st: Study, s: Snapshot) {
@@ -102,7 +102,7 @@ function generic(st: Study, s: Snapshot) {
 }
 export function inspector(st: Study, s: Snapshot, data?: Dataset) {
   const rot = s.methodId === 'rotation';
-  return `<div class="inspector-result"><small>${rot ? 'Constructed level' : s.methodId === 'fan' ? '1×1 ordinate' : 'Construction rows'}</small><strong>${esc(grouped(s.reading))}</strong><span>${esc(s.units)}</span></div><p class="code-formula">${esc(s.formula)}</p><ol class="steps">${s.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><dl class="pairs"><dt>Raw value</dt><dd>${esc(s.raw ?? 'See result rows')}</dd><dt>Nearest tick</dt><dd>${esc(s.tickSnapped ?? 'N/A')}</dd><dt>Method version</dt><dd>${esc(s.version)}</dd><dt>Data origin</dt><dd>${esc(st.source)} · ${esc(st.name)}</dd><dt>Attribution</dt><dd>${esc(s.origin)}</dd></dl>${!rot && s.methodId === 'fan' ? table(['Scale factor', s.units + '/bar', '1×1 ordinate'], scaleOptions(s.inputs.price, s.inputs.u, s.inputs.bars, st.fanSign), 'Scale Lens') : ''}<div class="actions">${button('conventions', 'Study settings', 'settings')}${button('to-plate', 'Open plate', 'plate')}</div>`;
+  return `<div class="inspector-result"><small>${rot ? 'Constructed level' : s.methodId === 'fan' ? 'Gann 1×1 level' : 'Construction rows'}</small><strong>${esc(grouped(s.reading))}</strong><span>${esc(s.units)}</span></div><p class="code-formula">${esc(s.formula)}</p><ol class="steps">${s.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><dl class="pairs"><dt>Raw value</dt><dd>${esc(s.raw ?? 'See result rows')}</dd><dt>Nearest tick</dt><dd>${esc(s.tickSnapped ?? 'N/A')}</dd><dt>Method version</dt><dd>${esc(s.version)}</dd><dt>Data origin</dt><dd>${esc(st.source)} · ${esc(st.name)}</dd><dt>Attribution</dt><dd>${esc(s.origin)}</dd></dl>${!rot && s.methodId === 'fan' ? table(['Scale factor', s.units + '/bar', 'Gann 1×1 level'], scaleOptions(s.inputs.price, s.inputs.u, s.inputs.bars, st.fanSign), 'Price scale comparison') : ''}<div class="actions">${button('conventions', 'Study settings', 'settings')}${button('to-plate', 'Open plate', 'plate')}</div>`;
 }
 
 /** Update calculated content without replacing the control a pointer is moving to. */
@@ -122,7 +122,8 @@ export function refreshReading(st: Study, s: Snapshot, data?: Dataset) {
     input.removeAttribute('aria-invalid');
   }
   const drawing = document.querySelector('.drawing-body');
-  if (drawing && !st.figureTable) drawing.innerHTML = figure(st, s, data);
+  if (drawing && (!st.figureTable || s.methodId === 'fan'))
+    drawing.innerHTML = st.figureTable ? figuresTable(st, s, data) : figure(st, s, data);
   const levels = document.querySelectorAll<HTMLElement>('.level-cell');
   levels.forEach((cell, i) => {
     const rot = s.methodId === 'rotation';

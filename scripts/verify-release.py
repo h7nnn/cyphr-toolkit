@@ -68,7 +68,8 @@ def run(archive=None):
     assert web.external_scripts and not web.scripts and "script-src 'self'" in web.policy
     assert len(single.scripts) == 1 and not single.external_scripts
     digest = base64.b64encode(hashlib.sha256(single.scripts[0].encode()).digest()).decode()
-    assert "script-src 'sha256-" + digest + "'" in single.policy and "connect-src 'none'" in single.policy
+    assert "script-src 'sha256-" + digest + "'" in single.policy and "connect-src https://api.kraken.com wss://ws.kraken.com wss://api.derivws.com" in single.policy.split("; ")
+    assert "connect-src 'self' https://api.kraken.com wss://ws.kraken.com wss://api.derivws.com" in web.policy.split("; ")
     assert all("script-src-attr 'none'" in doc.policy for doc in [web, single])
     emblem = base64.b64encode(assets['dist/wireframe.webp'])
     assert b'data:image/webp;base64,' + emblem in assets[standalone], 'Standalone emblem differs from the public artwork'

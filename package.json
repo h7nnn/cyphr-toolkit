@@ -1,19 +1,8 @@
 {
   "name": "cyphr-graticule",
-  "version": "2.0.1",
-  "description": "CYPHR Graticule: Local-first W.D. Gann Research Atlas with 53 executable instruments, decimal-exact math, and offline HTML distribution.",
-  "homepage": "https://cyphrlabs.net",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/h7nnn/cyphr-toolkit.git"
-  },
-  "bugs": {
-    "url": "https://github.com/h7nnn/cyphr-toolkit/issues"
-  },
-  "author": "Muhammad Hassan <admin@cyphrlabs.net>",
+  "version": "2.4.0",
   "private": true,
   "type": "module",
-  "license": "MIT",
   "scripts": {
     "dev": "vite",
     "build": "node scripts/release-files.mjs --check-public && tsc --noEmit && vite build && node scripts/offline.mjs && node scripts/standalone.mjs",
@@ -21,21 +10,20 @@
     "test": "tsx --test tests/*.test.ts",
     "test:e2e": "node scripts/browser.mjs",
     "test:oracle": "python3 scripts/oracle.py",
-    "test:atlas": "node scripts/atlas-browser.mjs"
+    "test:atlas": "node scripts/atlas-browser.mjs",
+    "test:live": "node scripts/live-browser.mjs",
+    "test:gold": "node scripts/gold-browser.mjs"
   },
   "dependencies": {
     "decimal.js": "10.6.0"
   },
   "devDependencies": {
     "@types/node": "22.18.6",
-    "axe-core": "4.14.1",
-    "esbuild": "0.28.2",
+    "axe-core": "4.10.3",
+    "esbuild": "0.25.12",
     "playwright-core": "1.56.1",
-    "tsx": "4.23.15",
+    "tsx": "4.20.6",
     "typescript": "5.9.3",
     "vite": "6.4.6"
-  },
-  "engines": {
-    "node": ">=22.12.0"
   }
 }

@@ -9,12 +9,11 @@
   var labelSecret = /\bauthorization\s*[:=]\s*(?:basic|bearer)\s+\S+|\b(?:bearer|basic)\s+\S+|\b(?:authorization|credentials?|provider[\s_-]*key|api[\s_-]*key|access[\s_-]*token|refresh[\s_-]*token|token|secret|password|passwd|webhook)\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi;
   var longSecret = /\b(?:sk[_-]|pk[_-](?:live|test)[_-]|gh[pousr]_|xox[baprs]-|AKIA)[A-Za-z0-9_./+=-]+|\b[A-Fa-f0-9]{24,}\b|\b(?=[A-Za-z\d/_+=-]{28,}\b)(?=[A-Za-z\d/_+=-]*[A-Za-z])(?=[A-Za-z\d/_+=-]*[0-9])[A-Za-z\d/_+=-]+|\b(?:\d[ -]?){13,19}\b/g;
   var numericList = /^[\d.,+\-eE;\s]+$/;
-  function stripTags(s) { let p; while ((p = s.replace(/<[^>]*>/g, "")) !== s) s = p; return s.replace(/[<>]/g, ""); }
   function safeText(value, allowList = false) {
     if (typeof value !== "string" && typeof value !== "number") return "";
     const original = String(value).trim().replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, " ");
     if (allowList && numericList.test(original) && original.split(/[\s,;]+/).filter(Boolean).every((x) => decimalPattern.test(x) && Number.isFinite(Number(x)) && Math.abs(Number(x)) < 1e14)) return original;
-    return stripTags(original.replace(/https?:\/\/[^\s)]+/gi, "[link removed]").replace(labelSecret, "[redacted]").replace(longSecret, "[redacted]")).slice(0, 3e3);
+    return original.replace(/https?:\/\/[^\s)]+/gi, "[link removed]").replace(labelSecret, "[redacted]").replace(longSecret, "[redacted]").replace(/<[^>]*>/g, "").slice(0, 3e3);
   }
   function epoch(value) {
     if (typeof value !== "number" && !(typeof value === "string" && /^\d+$/.test(value))) return null;

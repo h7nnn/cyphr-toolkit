@@ -1,13 +1,4 @@
 @font-face {
-  font-family: 'Barlow Condensed';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url(./barlow-condensed-700.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
   font-family: 'IBM Plex Mono';
   font-style: normal;
   font-weight: 400;
@@ -22,16 +13,6 @@
   font-weight: 500;
   font-display: swap;
   src: url(./ibm-plex-mono-500.woff2) format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: 'Instrument Sans';
-  font-style: normal;
-  font-weight: 400 700;
-  font-stretch: 100%;
-  font-display: swap;
-  src: url(./instrument-sans.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -53,10 +34,19 @@
   unicode-range: U+00B0, U+00B1, U+00B7, U+00BC, U+00BD, U+00BE, U+00D7, U+00F7, U+0394, U+0398, U+03A9, U+03B4, U+03B8, U+03C0, U+03C6, U+2013, U+2014, U+2032, U+2033, U+20B9, U+2190, U+2191, U+2192, U+2193, U+2196, U+2197, U+2198, U+2199, U+21C4, U+2205, U+2206, U+2208, U+2211, U+2212, U+2215, U+2218, U+221A, U+221E, U+2248, U+2260, U+2264, U+2265, U+2295, U+2297, U+2299, U+22A5, U+22C5, U+2300, U+2318, U+2325;
 }
 
+
 @font-face {
-  font-family: 'Archivo Black';
+  font-family: 'Bricolage Grotesque';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 200 800;
   font-display: swap;
-  src: url('./archivo-black.woff2') format('woff2');
+  src: url('./bricolage-grotesque.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./inter.woff2') format('woff2');
 }

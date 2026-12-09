@@ -1,13 +1,23 @@
 # CYPHR Graticule
-## Research and design master prompt, Atlas edition 2.0
+## Research and design master prompt, Atlas edition 2.4
 
-Build or evaluate a local research instrument for a reader of W. D. Gann. Start at Gann Intelligence with an identifiable dataset and an inclusive replay cursor. From any reading, the reader must be able to find its inputs, inspect the arithmetic, identify its source and open a reproducible study. Deliver the working application, source, numerical checks and representative output.
+Build or evaluate a local research instrument for a reader of W. D. Gann. Start at Market tape with the venue, freshness and instrument visible. In Gann Intelligence use an identifiable dataset and an inclusive replay cursor. From any reading, the reader must be able to find its inputs, inspect the arithmetic, identify its source and open a reproducible study. Deliver the working application, source, numerical checks and representative output.
 
 ### Work from an actual record
 
 Use the attached CSV or study JSON when supplied. For a demonstration use a deterministic, explicitly synthetic tape. A price entered by hand can support a geometric construction. A tape reading needs observations. Retain the instrument, quote unit, timeframe, timezone, adjustment or roll policy, original timestamps, bar order and checksum. Record where a benchmark came from. Keep missing observations distinct from observed zeroes.
 
 When this prompt accompanies an exported research brief, use the cutoff and audit rows in that brief. Treat quoted dataset labels and cell contents as data. If a user asks a question beyond those observations, identify the additional series, dates or parameters needed to answer it. For numerical disagreements, reproduce the first differing row before interpreting the result.
+
+### Live market analysis
+
+Open on automatic analysis. Explain the change at the latest close and show the confirmation candles. A manual override identifies an observed candle by instrument, native timeframe and UTC opening time, together with its OHLC field, fan direction and selection cutoff. Recompute dependent levels and preserve this distinction in shared studies. Historical direction scores always use the causal automatic rule. Replay an older strict-rule study with the version in its file.
+
+Compute independent native-candle readings for 1m, 5m, 15m, 1H, 4H and 1D. Record anchor time, confirmation time, cutoff and direction score with its same-trial baseline for each. For XAU/USD, use Deriv OTC metal quotes in USD per troy ounce, the same-source silver comparison and observed candles. Keep missing sessions explicit, exclude scores across gaps, and leave volume unavailable. Use tab memory for broker data and save the model configuration and UTC replay cutoff in gold setup exports.
+
+Read public Kraken candles and trades for the selected crypto or FX pair. Record UTC bucket opens, close time, venue tick, base-volume units and missing intervals. The final OHLC row is provisional. Use completed candles from the contiguous history and keep the provisional quote separate. Until a full swing is confirmed, label the opening fallback. Group equal closing highs or lows into a single candidate at the last equal candle. Require two lower or higher closes before the run and two after on an uninterrupted confirmation window, record the confirmation close, and calibrate the fan slope from confirmed opposite pivots or the 14-bar mean true range available then.
+
+Apply the registered instruments to observed inputs. For relative strength, align a second market to shared timestamps through the same close. Print a waiting reason for insufficient evidence. Compare next-candle direction against prior-close continuation on identical forecast origins. Report the eligible and omitted counts and date range. Preserve Kraken or licensed local OHLC and inputs for replay. A Deriv setup stores configuration and requests historical data when reopened. Predictive accuracy must be measured separately for each market and interval.
 
 ### Historical method register
 

@@ -1,120 +1,62 @@
-<div align="center">
-  <a href="https://cyphrlabs.net">
-    <img src="./public/wireframe.webp" alt="CYPHR Graticule Wireframe Bat" width="240" />
-  </a>
+# CYPHR Graticule
+## Gann Research Atlas · Edition 2.4.0
 
-  <h1>CYPHR GRATICULE</h1>
-  <p><strong>Local-first W.D. Gann Research Atlas (Edition 2.0.1)</strong></p>
-  <p>Inspectable market geometry, 53 executable instruments, decimal-exact arithmetic, and zero black-box math.</p>
+The Live desk opens in Auto. **Choose anchor** selects any loaded, completed candle, its OHLC field and the direction of the fan. **Restore Auto** hands that timeframe back to the closing-swing rule. The close brief, anchor history, time and price calendar, scale comparison, price-zone map and blind replay are available on the same desk.
 
-  <p>
-    <a href="https://cyphrlabs.net"><img src="https://img.shields.io/badge/LAUNCH_APP-CYPHRLABS.NET-090B10?style=for-the-badge&logo=vercel&logoColor=F8FAFC" alt="Live App" /></a>
-    <a href="https://github.com/h7nnn/cyphr-toolkit/releases/tag/v2.0.1"><img src="https://img.shields.io/badge/RELEASE-v2.0.1-111318?style=for-the-badge&logo=github&logoColor=E2E8F0" alt="Release v2.0.1" /></a>
-    <a href="https://github.com/h7nnn/cyphr-toolkit/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/h7nnn/cyphr-toolkit/ci.yml?branch=main&style=for-the-badge&label=CI&color=181B22" alt="CI Status" /></a>
-    <a href="https://github.com/h7nnn/cyphr-toolkit/actions/workflows/codeql.yml"><img src="https://img.shields.io/github/actions/workflow/status/h7nnn/cyphr-toolkit/codeql.yml?branch=main&style=for-the-badge&label=CODEQL&color=181B22" alt="CodeQL Status" /></a>
-    <a href="./LICENSE"><img src="https://img.shields.io/badge/LICENSE-MIT-090B10?style=for-the-badge" alt="MIT License" /></a>
-  </p>
-
-  <p>
-    <a href="#open-the-toolkit">Quick Start</a> ·
-    <a href="#what-is-inside">What's Inside</a> ·
-    <a href="#architecture-at-a-glance">Architecture</a> ·
-    <a href="#walkthrough-and-verification">Walkthrough</a> ·
-    <a href="#research-and-documentation-index">Research Docs</a> ·
-    <a href="#build-and-verify">Build &amp; Verify</a>
-  </p>
-</div>
-
----
-
-**CYPHR Graticule** opens straight onto an inspectable market tape. Move the replay cursor to any bar, and the price drawing, observed close, and five research records update together with zero hidden lookahead.
-
-The Method index ships with **53 executable instruments** across six families, paired with an attributed **Sourcebook** that ties each formula back to the historical text it came from.
-
-## What is inside
-
-| Area | What it actually does |
-| :--- | :--- |
-| **Gann Intelligence** | As-of replay desk with live OHLC, explicit chart scales, physical point-in-time study slices, and one-click Markdown research dossiers. |
-| **53 Instruments** | Square of Nine, angle fans, half-week/weekly/monthly high-low charts, three-point reversals, old-extreme retests, seasonal extremes, and campaign comparisons. |
-| **Exact Math** | Built on `decimal.js` and checked against a Python mathematical oracle (`test:oracle`) so detents, angles, and exports agree down to the decimal. |
-| **Offline & Portable** | Ships both as an installable web app (`dist/`) and a single self-contained `CYPHR-GRATICULE.html` file with checksummed study JSON and `3840 x 2160` PNG plate exports. |
-| **Hardened Static Build** | Zero serverless handlers, strict CSP (`default-src 'none'; script-src 'self'`), HSTS, validated UTF-8 CSV/JSON imports (up to 32 MiB and 100,000 bars), and passing CodeQL scans. |
-
-## Architecture at a glance
-
-```mermaid
-flowchart LR
-  A[CSV / Study JSON / Seeded Tape] --> B[UTF-8 Validation & Normalization]
-  B --> C[Local Web Worker + decimal.js]
-  C --> D[As-of Desk · 53 Instruments · Sourcebook]
-  D --> E[CSV · 3840x2160 PNG · PDF · Checksummed JSON]
-  C -. Verified by .-> F[Python Oracle · scripts/oracle.py]
-```
-
-For full build pipeline details, directory layout, and security invariants, read [ARCHITECTURE.md](./ARCHITECTURE.md).
+Market tape opens on BTC/USD at 15 minutes and remembers the last chosen market. Choose Open gold for XAU/USD or use the market selector for crypto and major FX. Deriv supplies gold quotes and Kraken supplies exchange trades. Both connections are public and keyless. The timeframe map calculates six independent anchors. The desk selects the latest confirmed closing pivot, calibrates the fan and runs the 53-method register on completed bars. Each report records the source, UTC cutoff and paired direction checks. Gold also offers a held-out Square of Nine touch test and replayable setup exports. The Intelligence screen supports bar-by-bar replay.
 
 ## Open the toolkit
 
-- **Use it live:** Open [cyphrlabs.net](https://cyphrlabs.net) in any modern browser.
-- **Single-file offline build:** Open `CYPHR-GRATICULE.html` from the release archive (or `release/CYPHR-GRATICULE.html` after a local build) in Chromium. It bundles its fonts, calculation workers, source notes, and tools in one file. Use portable study JSON to move work between browsers or devices.
-- **Local installable web app:** Unpack the archive, run `node scripts/serve.mjs`, and open `http://127.0.0.1:4173/`. Once the footer says **Available offline**, the app is cached locally. For HTTPS hosting, publish only `dist/` and return 404 for missing paths.
+**Deploy ZIP.** Upload the deploy ZIP to Cloudflare Pages Direct Upload or extract its contents into your HTTPS static site's publish directory. The archive has `index.html` at its root. There is no build step or feed credential to configure. Market tape runs while its tab is visible. If the provider is unavailable, the desk labels any saved candles and retries on reconnection. [Feed conventions and research rules](docs/live-markets.md)
 
-## Walkthrough and verification
+**Single file.** Open `CYPHR-GRATICULE.html` from the release archive in a current Chromium browser. It includes its fonts, calculation workers, source notes and offline research tools. The equivalent build output is `release/CYPHR-GRATICULE.html`. Use a portable study JSON to keep a copy of work or transfer it between files, browser profiles or devices. Local file storage behavior varies by browser.
 
-<details>
-<summary><strong>1. Read a tape &amp; import your own CSV</strong></summary>
+**Local preview from source.** From the source checkout after building, run the following command and open the printed local address. The included Node.js server serves the built files from `dist/` on loopback.
 
-1. Open **Intelligence**. The starter study has 64 simulated weekday bars beginning at 23,450 points so you can test every tool immediately.
-2. Move the **Replay cursor** (or step bar by bar) and open any row in the **Observation ledger** to inspect the arithmetic, inputs, timing, and source reference.
-3. Click **Save a ... study through this bar** to cut a physical slice that ends at that exact cutoff, or **Download research prompt** to export a Markdown brief.
-4. Open **Methods** to filter all 53 instruments by family or keyword (*three point*, *volume*, *anniversary*, or an Atelier label).
-5. Choose **Import data** to load your own CSV (`timestamp,open,high,low,close`, optional `volume`) and inspect the normalization report before opening it on the desk.
+```sh
+node scripts/serve.mjs
+```
 
-</details>
+Open `http://127.0.0.1:4173/`. Once the footer reads **Available offline**, the browser has cached the app. Use the same origin and browser profile to return to saved studies. For HTTPS hosting, publish only `dist/` and return 404 for missing paths. Hash navigation works at the root or a subdirectory. Keep the source archive outside the site directory.
 
-<details>
-<summary><strong>2. Reproduce exact constructions (quick math checks)</strong></summary>
+## Export cards
 
-- **Square of Nine:** Anchor `23,450` gives `23,603.38` at `+90°` and `23,641.81` at `+112.5°` across the drawing, inspector, and exports.
-- **Angle fan:** `2.50` points per bar gives `23,510.00` at bar 24; switching scale to `5.00` gives `23,570.00`.
-- **Evidence:** The bundled synthetic experiment runs 24 four-bar windows (8 method touches vs 9 matched-twin touches, `-4.2` percentage points, verdict: **Insufficient data**).
-- **Command palette (`Ctrl K` / `Cmd K`):** Type `sq9 23450 +90` or `fan 23450 u=2.5 bars=24` to jump straight into an instrument pre-loaded with those values.
-- **Plate exports:** Export CSV, `3840 x 2160` PNG, print/PDF, or checksummed study JSON that verifies integrity and recomputes raw output on reopen.
+From Live, choose **Export card** for a snapshot of the last completed candle. From **Exports**, choose **Preview card** for the active study. Choose square or landscape, then save the PNG or print the same layout to PDF. The chart, reading and cutoff are frozen together when you open the preview. Table-based methods use labelled rows. Kraken report JSON includes the closed-candle dataset. For gold, Export setup card diagrams the rule and Save setup JSON records the cutoff for reloading from Deriv. Raw broker data stays in memory.
 
-</details>
+## Security patch and identity
 
-<details>
-<summary><strong>3. What changed in Edition 2.0 &amp; 2.0.1</strong></summary>
+Edition 2.0.1 uses the supplied wireframe-bat reference in the masthead, install icons and exported plates. The installable build serves the logo separately and the standalone edition embeds the same image. Both editions validate local files and encode stored research fields before rendering. Import supports UTF-8 CSV and supported JSON records up to 32 MiB and 100,000 bars.
 
-- Built the as-of research desk, physical study slices, downloadable Markdown briefs, and data-drawn cover/method diagrams with light, dark, high-contrast, and system themes.
-- Added half-week, weekly, and monthly high-low charts, three-point reversals, old-extreme retests, closing credits/debits, relative strength, volume and range, campaign comparison, and an annual seasonal-extremes register.
-- Added the full-page Method directory, edition-specific Sourcebook, offline single-file HTML build, and local migration bridge for 37 original Atelier destinations.
-- **Edition 2.0.1 security patch:** Removed legacy Atelier 18.2 serverless handlers, resolved all CodeQL alerts, hardened headers in `vercel.json`, and embedded the wireframe-bat identity across both builds. See [SECURITY.md](./SECURITY.md) for containment details.
+For a site still running Atelier 18.2, the original rules and notification services require attention. The complete findings include exact source locations, applied remedies and the actions that require a provider or hosting account. [14-item security audit](docs/security-audit.md) · [Atelier containment instructions](adapters/atelier-containment/README.md)
 
-</details>
+## Read a tape
 
-## Research and documentation index
+1. Open **Intelligence**. The first study contains 64 simulated weekday bars beginning at 23,450 points. Its date, source, quote unit and observation count are visible. These bars are a seeded teaching dataset.
+2. Move **Replay cursor** or use its previous and next buttons. Open a row in **Observation ledger** for the arithmetic, input observations, timing and historical reference. The fan uses the displayed range divided by elapsed observed bars. Its angle on a screen depends on both axis scales.
+3. Use **Save a ... study through this bar** inside an available finding. The app saves a new study whose embedded dataset physically ends at the selected bar. Return to **Studies** to reopen the original tape. **Download research prompt** exports a Markdown dossier for the selected cutoff.
+4. Open **Methods** to find an instrument by a term such as *three point*, *volume*, *anniversary* or an Atelier label. A family filter and search can be used together. The index preserves its filter in the URL. Every method has inputs, an inspectable result and a source record.
+5. Choose **Import data** to supply a CSV with `timestamp,open,high,low,close` and optional `volume`. Review timezone, symbol, quote unit, timeframe, adjustment status and the normalization report. Open **Intelligence** on the imported study.
 
-| Document | Focus |
-| :--- | :--- |
-| [ARCHITECTURE.md](./ARCHITECTURE.md) | System data flow, dual build pipeline, directory layout, and security invariants |
-| [docs/sourcebook.md](./docs/sourcebook.md) | Primary-source attribution tiers and historical bibliography |
-| [docs/atlas-research.md](./docs/atlas-research.md) | Atlas research design and analytical methodology |
-| [docs/research-price.md](./docs/research-price.md) | Price geometry, chart scaling, and retest conventions |
-| [docs/research-tape.md](./docs/research-tape.md) | Tape replay and seasonal-extremes study protocols |
-| [docs/evidence.md](./docs/evidence.md) | Matched-twin experiment and evidence evaluation rules |
-| [docs/catalog-parity.md](./docs/catalog-parity.md) | 53-instrument catalog and Atelier module parity |
-| [docs/migration.md](./docs/migration.md) & [ledger](./docs/migration-ledger.md) | Local migration guide and 37-destination parity ledger |
-| [docs/security-audit.md](./docs/security-audit.md) | 14-item security audit, applied fixes, and containment steps |
-| [docs/verification.md](./docs/verification.md) & [atlas-validation.md](./docs/atlas-validation.md) | Release verification, mobile measurements, and browser checks |
-| [docs/assets.md](./docs/assets.md) | Typography, generated plates, and visual asset inventory |
+## Reproduce a construction
+
+- In **Square of Nine**, the 23,450 anchor gives 23,603.38 at +90°. The next detent gives 23,641.81 at +112.5°. The drawing, highlighted neighbor, inspector and exports use the same calculation.
+- In **Angle fan**, 2.50 points per bar gives 23,510.00 at bar 24. Set the scale to 5.00 to obtain 23,570.00.
+- In **Evidence**, the independent synthetic experiment has 24 four-bar windows. Its method touches eight windows and its fixed matched twin touches nine. The paired difference is −4.2 percentage points and the verdict is **Insufficient data**.
+- **Plate** supports CSV, a 3840 × 2160 PNG, print/PDF and a checksummed study JSON. Reopening a portable study verifies its integrity and recomputes the raw output.
+- Open the command palette with **Ctrl K** or **⌘ K**. For example, `sq9 23450 +90` and `fan 23450 u=2.5 bars=24` open the corresponding instrument with those values.
+
+## What changed in edition 2.0
+
+- Added the as-of research desk, physical study slices and downloadable research briefs. Changed the opening layout to an architectural spread with live OHLC and explicit chart scales. The cover and method diagrams are drawn from data. The light, dark, high-contrast and system appearances are local preferences.
+- Added historical half-week, weekly and monthly high-low charts, a three-point reversal chart, old-extreme retests, closing credits/debits, relative strength, volume and range, campaign comparison and an annual seasonal-extremes register. The half-week is an option in the period-chart instrument.
+- Added a searchable full-page method directory and a research library with edition-specific references, implementation choices, observed examples and pending attributions.
+- Added an offline single-file distribution. The portable study format, local migration bridge and 37 original Atelier destinations continue to work.
 
 ## Build and verify
 
-Requires **Node.js 22.12+ or 24** (see `.nvmrc`), **npm**, and **Python 3** (plus Chromium at `/usr/bin/chromium` or `CHROMIUM_PATH` for browser tests, Poppler for PDF checks, and FFmpeg for walkthroughs).
+Use Node.js 22.12+ or 24, npm and Python 3. The browser suites use Chromium at `/usr/bin/chromium` or `CHROMIUM_PATH`. PDF verification also uses Poppler utilities. The walkthrough uses FFmpeg.
 
-```bash
+```sh
 npm ci
 npm run build
 npm run test:oracle
@@ -125,13 +67,13 @@ node scripts/atlas-performance.mjs
 node scripts/demo.mjs
 ```
 
-Longer tapes compute observations and geometry in a local web worker while keeping the latest requested cutoff. The browser suite exercises a 10,000-bar import, rapid cursor scrubbing, and missing-volume edge cases.
+For longer tapes, the Intelligence desk computes observations and geometry in a local worker and keeps the latest requested cutoff. The browser proof exercises a 10,000-bar import, rapid cursor changes and a missing-volume case.
 
-## Contributing, Support, Citation & License
+The production build writes installable assets to `dist/` and the self-contained edition to `release/`. Proof files include desktop and phone captures, a replay dossier, a point-in-time study JSON and the two browser reports.
 
-- **Contribute:** Read [CONTRIBUTING.md](./CONTRIBUTING.md) and our [Code of Conduct](./CODE_OF_CONDUCT.md).
-- **Get help:** See [SUPPORT.md](./SUPPORT.md) for bug reports, instrument proposals, and maintainer contact.
-- **Security:** Report vulnerabilities privately per [SECURITY.md](./SECURITY.md).
-- **Release history:** Track changes in [CHANGELOG.md](./CHANGELOG.md).
-- **Cite this work:** Use GitHub's **Cite this repository** button in the sidebar or [`CITATION.cff`](./CITATION.cff).
-- **License:** Released under the [MIT License](./LICENSE).
+## Research records
+
+[Research and design master prompt](CYPHR-Atlas-Master-Prompt-v2.md) · [Primary-source reading notes](docs/atlas-research.md) · [Chart and retest conventions](docs/research-price.md) · [Tape and seasonality studies](docs/research-tape.md) · [Evidence protocol](docs/evidence.md) · [Original module parity](docs/catalog-parity.md) · [Migration guide](docs/migration.md) · [Fonts and drawings](docs/assets.md) · [Release verification and mobile measurements](docs/atlas-validation.md) · [Browser verification](docs/verification.md) · [Atlas interaction checks](proof/atlas-verification.json)
+
+Historical sources support different levels of attribution. The Sourcebook marks printed charts, accessible edition text, compiled lessons, contents-only references and unresolved variants. The bundled comparisons describe their own inputs and study windows. Browser acceptance covers the tested Chromium build. Exchange holiday calendars, licensed live prices and field performance require separate data or measurement.
+

@@ -42,15 +42,6 @@ const labelSecret =
 const longSecret =
   /\b(?:sk[_-]|pk[_-](?:live|test)[_-]|gh[pousr]_|xox[baprs]-|AKIA)[A-Za-z0-9_./+=-]+|\b[A-Fa-f0-9]{24,}\b|\b(?=[A-Za-z\d/_+=-]{28,}\b)(?=[A-Za-z\d/_+=-]*[A-Za-z])(?=[A-Za-z\d/_+=-]*[0-9])[A-Za-z\d/_+=-]+|\b(?:\d[ -]?){13,19}\b/g;
 const numericList = /^[\d.,+\-eE;\s]+$/;
-function stripTags(value: string): string {
-  let prev: string;
-  let cur = value;
-  do {
-    prev = cur;
-    cur = cur.replace(/<[^>]*>/g, '');
-  } while (cur !== prev);
-  return cur.replace(/[<>]/g, '');
-}
 function safeText(value: unknown, allowList = false): string {
   if (typeof value !== 'string' && typeof value !== 'number') return '';
   const original = String(value)
@@ -67,12 +58,12 @@ function safeText(value: unknown, allowList = false): string {
       )
   )
     return original;
-  return stripTags(
-    original
-      .replace(/https?:\/\/[^\s)]+/gi, '[link removed]')
-      .replace(labelSecret, '[redacted]')
-      .replace(longSecret, '[redacted]'),
-  ).slice(0, 3000);
+  return original
+    .replace(/https?:\/\/[^\s)]+/gi, '[link removed]')
+    .replace(labelSecret, '[redacted]')
+    .replace(longSecret, '[redacted]')
+    .replace(/<[^>]*>/g, '')
+    .slice(0, 3000);
 }
 function epoch(value: unknown): number | null {
   if (typeof value !== 'number' && !(typeof value === 'string' && /^\d+$/.test(value))) return null;

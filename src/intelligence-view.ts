@@ -49,7 +49,7 @@ function records(r: IntelligenceReport) {
     .join('');
 }
 function figureIdentity(r: IntelligenceReport) {
-  return `<span><b>${esc(r.symbol)}</b> / ${esc(r.timeframe)} / ${esc(r.unit)}</span><span>${esc(r.source === 'synthetic' ? 'Synthetic OHLC' : 'Imported OHLC')}</span>`;
+  return `<span><b>${esc(r.symbol)}</b> / ${esc(r.timeframe)} / ${esc(r.unit)}</span><span>${esc(r.source === 'synthetic' ? 'Synthetic OHLC' : r.source === 'market' ? 'Kraken snapshot' : 'Imported OHLC')}</span>`;
 }
 function mostUsed() {
   return `<nav class="bench-strip" aria-label="Open an instrument"><span class="mono">Open an instrument</span>${[

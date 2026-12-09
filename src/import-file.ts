@@ -1,7 +1,7 @@
 // Both import dialogs use this boundary before checksum, CSV or replay processing.
 export const MAX_IMPORT_BYTES = 32 * 1024 * 1024;
 export const MAX_IMPORT_BARS = 100_000;
-const supported = new Set(['cyphr.study/1', 'cyphr.evidence/1', 'cyphr.atelier-backup']);
+const supported = new Set(['cyphr.study/1', 'cyphr.evidence/1', 'cyphr.atelier-backup', 'cyphr.market-setup/1', 'cyphr.blind-replay/1', 'cyphr.market-review/1']);
 const mediaTypes = {
   csv: ['text/csv', 'application/csv', 'text/comma-separated-values', 'application/vnd.ms-excel'],
   json: ['application/json', 'text/json'],
@@ -35,6 +35,7 @@ function parseRecord(text: string): Record<string, unknown> {
   }
   if (!value || typeof value !== 'object' || Array.isArray(value) || !supported.has(value.schema))
     throw Error('Unrecognized JSON schema.');
+  if(value.schema==='cyphr.market-review/1' && (!Array.isArray(value.bars)||value.bars.length>100))throw Error('A market replay supports up to 100 observed candles.');
   for (const dataset of [value.dataset, value.evidence?.dataset]) {
     if (Array.isArray(dataset?.bars) && dataset.bars.length > MAX_IMPORT_BARS)
       throw Error('A local import supports up to 100,000 bars.');

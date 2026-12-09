@@ -1,3 +1,6 @@
+import { studyEvidence } from './study-evidence';
+import { blindSchema,readBlindSetup,readMarketReview,reviewSchema,openBlind } from './blind-replay';
+import { checkedSetup, previousRule, setupHash, setupSchema } from './live-setup';
 import './style.css';
 import './atlas.css';
 import { atlasDataset } from './atlas-dataset';
@@ -31,7 +34,7 @@ import {
 } from './store';
 import { build, snapshot, values, type Snapshot } from './model';
 import { cancelJob, catalogJob } from './jobs';
-import { portable, reopen, saveCSV, savePNG, plate } from './exports';
+import { portable, reopen, saveCSV, savePNG, previewStudyCard, plate } from './exports';
 import {
   workspace,
   inspector,
@@ -49,7 +52,12 @@ import {
   updateInputs,
 } from './desk';
 import type { EvidenceRecord } from './evidence';
+import type { MarketSheet } from './live-job';
+import { markets, type Market } from './live-feed';
+import { freezeMarketStudy } from './live-study';
+let liveSelection: {sheet: MarketSheet; market: Market; minutes: number}|undefined;
 type Screen =
+  | 'live'
   | 'intelligence'
   | 'methods'
   | 'workspace'
@@ -59,6 +67,7 @@ type Screen =
   | 'sourcebook'
   | 'retired';
 const screens: Screen[] = [
+  'live',
   'intelligence',
   'methods',
   'workspace',
@@ -68,14 +77,16 @@ const screens: Screen[] = [
   'overview',
 ];
 const names: Record<string, string> = {
-  intelligence: 'Intelligence',
+  live: 'Live',
+  intelligence: 'Replay',
   methods: 'Methods',
   workspace: 'Workspace',
   evidence: 'Evidence',
   sourcebook: 'Sourcebook',
-  plate: 'Plate',
+  plate: 'Exports',
   overview: 'Studies',
 };
+let studyRequest = 0;
 let directoryGroup = '',
   directoryQuery = '',
   sourceRef = '';
@@ -88,9 +99,10 @@ let study = newStudy(),
   studies: Study[] = [],
   watch: Watch[] = [],
   history: LegacyImport['history'] = [];
-let screen: Screen = 'intelligence',
+let screen: Screen = 'live',
   result: Snapshot,
   record: EvidenceRecord | undefined,
+  previewEvidence: EvidenceRecord | undefined,
   report: ImportReport | undefined,
   dispose: (() => void) | undefined;
 let ready = false,
@@ -99,7 +111,7 @@ let viewSerial = 0,
   jobSerial = 0,
   saveSerial = 0,
   storageIssue = '',
-  offlineState = location.protocol === 'file:' ? 'Standalone · offline' : 'Local workspace',
+  offlineState = location.protocol === 'file:' ? 'Standalone edition' : 'Local workspace',
   toastTimer = 0;
 let trigger: HTMLElement | null = null,
   triggerSelector = '',
@@ -138,8 +150,33 @@ function remember() {
     .catch(storageError);
 }
 function nav() {
-  return `<nav class="nav-main" aria-label="Main navigation">${screens.map((k) => `<a href="#/${k}" data-screen="${k}" ${screen === k ? 'aria-current="page"' : ''}>${names[k]}</a>`).join('')}</nav>`;
+  return `<nav class="nav-main" id="main-navigation" aria-label="Main navigation">${screens.map((k) => `<a href="#/${k}" data-screen="${k}" ${screen === k ? 'aria-current="page"' : ''}>${names[k]}</a>`).join('')}</nav>`;
 }
+function setMenu(open: boolean, restoreFocus = false) {
+  const button = document.getElementById('nav-toggle');
+  if (!button) return;
+  button.setAttribute('aria-expanded', String(open));
+  const mast = button.closest('header');
+  if (mast) mast.dataset.menu = String(open);
+  if (restoreFocus) button.focus();
+}
+document.addEventListener('click', event => {
+  if (!(event.target instanceof Element)) return;
+  if (event.target.closest('#nav-toggle')) {
+    setMenu(document.getElementById('nav-toggle')?.getAttribute('aria-expanded') !== 'true');
+  } else if (document.getElementById('nav-toggle')?.getAttribute('aria-expanded') === 'true') {
+    setMenu(false);
+  }
+});
+document.addEventListener('focusin', event => {
+  if (event.target instanceof Element && !event.target.closest('.masthead')) setMenu(false);
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && document.getElementById('nav-toggle')?.getAttribute('aria-expanded') === 'true') {
+    event.preventDefault(); setMenu(false,true);
+  }
+});
+matchMedia('(max-width:850px)').addEventListener('change', () => setMenu(false));
 function showDialog(id: string, title: string, body: string) {
   if (!modal.open) {
     trigger = document.activeElement as HTMLElement;
@@ -161,10 +198,12 @@ function closeDialog() {
   if (modal.open) modal.close();
 }
 modal.addEventListener('close', () => {
+  if(modal.open)return;
   currentDialog = '';
   stagedStudy = undefined;
   stagedLegacy = undefined;
   report = undefined;
+  if(document.querySelector('dialog.lt-blind[open]'))return;
   if (trigger?.isConnected) trigger.focus();
   else if (triggerSelector)
     (document.querySelector(triggerSelector) as HTMLElement | null)?.focus();
@@ -192,7 +231,7 @@ function cleanView() {
   dispose = undefined;
 }
 function shell() {
-  return `<header class="masthead"><div class="mast-inner"><a href="#/intelligence" data-screen="intelligence" class="brand" aria-label="CYPHR Graticule, Gann Intelligence">${mark(32)}<span>CYPHR<span class="brand-sub">GRATICULE</span></span></a>${nav()}<div class="mast-actions"><button class="search-btn" data-action="palette" aria-label="Search methods and commands">${icon('search', 16)}<span>Search</span><kbd>${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'} K</kbd></button><button class="icon-btn settings" data-action="settings" aria-label="Workspace settings">${icon('settings', 18)}</button></div></div></header><main tabindex="-1" id="main" data-page="${screen}"></main><footer class="app-footer"><span><i class="online-dot"></i><span id="local-status">${esc(storageIssue || offlineState)}</span></span><span>CYPHR GRATICULE / Research edition 2.0</span></footer>`;
+  return `<header class="masthead"><div class="mast-inner"><a href="#/live" data-screen="live" class="brand" aria-label="CYPHR Graticule, live market tape">${mark(32)}<span>CYPHR<span class="brand-sub">GRATICULE</span></span></a><div class="mast-actions"><button class="search-btn" data-action="palette" aria-label="Search methods and commands">${icon('search', 16)}<span>Search</span><kbd>${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'} K</kbd></button><button class="icon-btn settings" data-action="settings" aria-label="Workspace settings">${icon('settings', 18)}</button></div><button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="main-navigation">Menu</button>${nav()}</div></header><main tabindex="-1" id="main" data-page="${screen}"></main><footer class="app-footer"><span><i class="online-dot"></i><span id="local-status">${esc(storageIssue || offlineState)}</span></span><span>CYPHR GRATICULE / Research edition 2.4</span></footer>`;
 }
 async function render() {
   const turn = ++viewSerial;
@@ -205,7 +244,10 @@ async function render() {
         ? 'Square of Nine'
         : getMethod(study.method)?.name
       : (names[screen] ?? 'Archive')) + ' · CYPHR GRATICULE';
-  if (screen === 'intelligence') {
+  if (screen === 'live') {
+    const m = await import('./live-view');
+    if (turn === viewSerial) dispose = m.mountLive(main, (sheet,market,minutes,id,replay) => openMarketStudy(sheet,market,minutes,id,replay?'intelligence':'workspace'), toast, selection => {liveSelection=selection;});
+  } else if (screen === 'intelligence') {
     const m = await import('./intelligence-view');
     if (turn !== viewSerial) return;
     dispose = m.mountIntelligence(
@@ -241,11 +283,15 @@ async function render() {
     if (turn !== viewSerial) return;
     dispose = m.mountEvidence(main, {
       dataset: data,
-      initialRecord: record,
+      initialRecord: previewEvidence ?? record,
+      externalPreview: !!previewEvidence,
+      studyRecord: record,
+      marketSettings: study.marketRecord ? {q:study.fields.q,tick:study.fields.tick,expectedStepMinutes:String(study.marketRecord.minutes),anchorRule:study.marketRecord.rule==='Opening fallback'?'bar-close':study.fanSign===1?'confirmed-low':'confirmed-high'} : undefined,
       onNavigate: chooseMethod,
       onRecord: (v: EvidenceRecord) => {
-        if (turn !== viewSerial) return;
+        if (turn !== viewSerial || !studyEvidence(v, data)) return;
         record = v;
+        previewEvidence = undefined;
         void commit([{ bucket: 'research', key: study.id, value: v }]).catch(storageError);
       },
     });
@@ -255,10 +301,12 @@ function routeHash(s: Screen) {
   return '#/' + s + (s === 'workspace' ? '/' + encodeURIComponent(study.method) : '');
 }
 function goto(s: Screen, write = true) {
+  studyRequest++;
   cancelJob();
   jobSerial++;
   closeDialog();
   screen = s;
+  if (s !== 'evidence') previewEvidence = undefined;
   if (write && s === 'methods') {
     directoryQuery = '';
     directoryGroup = '';
@@ -292,6 +340,12 @@ function chooseMethod(id: string, fields?: Record<string, string>, write = true)
     toast('Unknown method.');
     return false;
   }
+  if (write && !fields && screen === 'live' && document.querySelector('.lt-desk[data-metal="true"]')) {
+    closeDialog();
+    document.dispatchEvent(new CustomEvent('atlas-metal-view', { detail: 'method/' + dest }));
+    return true;
+  }
+  if (study.marketWaiting?.[dest] && !fields) { toast(study.marketWaiting[dest]); return false; }
   const next = structuredClone(study);
   next.method = dest;
   if (
@@ -329,12 +383,20 @@ function followURL() {
   if (part === 'sourcebook') sourceRef = id;
   if (part === 'intelligence' || !part)
     cursorIndex = /^[1-9]\d*$/.test(id) ? Number(id) - 1 : undefined;
+  if (part === 'live' && screen === 'live' && !document.dispatchEvent(new Event('atlas-live-location', {cancelable:true}))) return;
   if (part === 'main') {
-    document.getElementById('main')?.focus();
-    return;
+    const main = document.getElementById('main');
+    if (main) { main.focus(); return; }
+    window.history.replaceState({}, '', routeHash('live'));
+    goto('live', false); return;
   }
+  if (part === 'retired') { goto('retired', false); return; }
   if (part === 'workspace' && id && id !== study.method) {
-    chooseMethod(id, undefined, false);
+    if (chooseMethod(id, undefined, false) === false) {
+      window.history.replaceState({}, '', routeHash('methods'));
+      directoryQuery = ''; directoryGroup = '';
+      goto('methods', false);
+    }
     return;
   }
   if (screens.includes(part as Screen)) {
@@ -348,7 +410,7 @@ function followURL() {
       return;
     }
   }
-  goto('intelligence', false);
+  goto('live', false);
 }
 function restoreInput(focus?: string) {
   if (focus) {
@@ -400,7 +462,8 @@ async function apply(
     return false;
   }
 }
-async function openStudy(id: string) {
+async function openStudy(id: string, destination: StudyScreen = 'workspace') {
+  const ticket = ++studyRequest;
   const next = studies.find((x) => x.id === id);
   if (!next) return;
   const candidate = next.datasetId ? await read<Dataset>('datasets', next.datasetId) : undefined;
@@ -408,20 +471,22 @@ async function openStudy(id: string) {
     throw Error('Study dataset is missing. Import its portable JSON to restore the bars.');
   const verified = candidate ? await validateDataset(candidate) : undefined;
   const nextResult = snapshot(next, verified);
+  const evidence = studyEvidence(await read<EvidenceRecord>('research', next.id), verified);
+  if (ticket !== studyRequest) return;
   study = structuredClone(next);
   cursorIndex = undefined;
   data = verified;
   result = nextResult;
-  record = await read('research', next.id);
+  record = evidence;
   void updatePref('active', id).catch(storageError);
-  goto('workspace');
+  goto(destination);
 }
 function preferences() {
   const options = ['dark', 'light', 'system', 'contrast'];
   showDialog(
     'settings',
     'Workspace settings',
-    `<label class="stack-field">Workspace appearance<select id="pref-theme">${options.map((x) => `<option value="${x}" ${prefs.theme === x ? 'selected' : ''}>${x === 'contrast' ? 'High contrast' : x[0].toUpperCase() + x.slice(1)}</option>`).join('')}</select></label><dl class="pairs"><dt>Storage</dt><dd>On this device · IndexedDB</dd><dt>Feed</dt><dd>Offline · manual and local data</dd><dt>Build</dt><dd>${build}</dd></dl><div class="actions">${button('import', 'Import local file', 'upload')}${button('legacy-backup', 'Legacy backup', 'download')}${button('master-prompt', 'Research and design master prompt', 'download')}</div><details><summary>Move records from Atelier</summary><p class="muted">Download the local exporter, review it, then run it on the original Atelier origin. Import the resulting redacted JSON here.</p><button class="btn" data-action="export-bridge">Download local exporter</button></details>`,
+    `<label class="stack-field">Workspace appearance<select id="pref-theme">${options.map((x) => `<option value="${x}" ${prefs.theme === x ? 'selected' : ''}>${x === 'contrast' ? 'High contrast' : x[0].toUpperCase() + x.slice(1)}</option>`).join('')}</select></label><dl class="pairs"><dt>Storage</dt><dd>On this device · IndexedDB</dd><dt>Feed</dt><dd>Kraken spot for crypto and FX · Deriv OTC for gold</dd><dt>Build</dt><dd>${build}</dd></dl><div class="actions">${button('import', 'Import local file', 'upload')}${button('legacy-backup', 'Legacy backup', 'download')}${button('master-prompt', 'Research and design master prompt', 'download')}</div><details><summary>Move records from Atelier</summary><p class="muted">Download the local exporter, review it, then run it on the original Atelier origin. Import the resulting redacted JSON here.</p><button class="btn" data-action="export-bridge">Download local exporter</button></details>`,
   );
 }
 function conventions() {
@@ -439,21 +504,24 @@ function importDialog() {
   showDialog(
     'import',
     'Import local data',
-    `<form id="import-form"><label class="stack-field">Study JSON, legacy backup, or OHLC CSV<input type="file" id="import-file" accept=".csv,.json,text/csv,application/json" required></label><details><summary>CSV normalization settings</summary><label class="stack-field">Symbol<input name="symbol" placeholder="Manual instrument"></label><label class="stack-field">Timeframe<input name="timeframe" value="1m"></label><label class="stack-field">Quote unit<input name="unit" value="points"></label><label class="stack-field">IANA zone<input name="timezone" value="UTC"></label><label class="stack-field">Adjustment status<select name="adjustment"><option>unspecified</option><option>unadjusted</option><option>adjusted</option></select></label></details><p class="muted">UTF-8 files up to 32 MiB and 100,000 bars. CSV requires timestamp, open, high, low and close. Volume is optional.</p><p class="dialog-error" role="status"></p><button class="primary-btn">Preview import ${icon('arrow', 16)}</button></form>`,
+    `<form id="import-form"><label class="stack-field">Study, replay or gold setup JSON, legacy backup, or OHLC CSV<input type="file" id="import-file" accept=".csv,.json,text/csv,application/json" required></label><details><summary>CSV normalization settings</summary><label class="stack-field">Symbol<input name="symbol" placeholder="Manual instrument"></label><label class="stack-field">Timeframe<input name="timeframe" value="1m"></label><label class="stack-field">Quote unit<input name="unit" value="points"></label><label class="stack-field">IANA zone<input name="timezone" value="UTC"></label><label class="stack-field">Adjustment status<select name="adjustment"><option>unspecified</option><option>unadjusted</option><option>adjusted</option></select></label></details><p class="muted">UTF-8 files up to 32 MiB and 100,000 bars. CSV requires timestamp, open, high, low and close. Volume is optional.</p><p class="dialog-error" role="status"></p><button class="primary-btn">Preview import ${icon('arrow', 16)}</button></form>`,
   );
 }
 async function acceptImported(
   st: Study,
   d?: Dataset,
   ev?: EvidenceRecord,
-  destination: 'workspace' | 'intelligence' = 'workspace',
+  destination: StudyScreen = 'workspace',
+  openingView?: number,
 ) {
   const rs = snapshot(st, d);
+  ev = studyEvidence(ev,d);
   await commit([
     { bucket: 'studies', key: st.id, value: st },
     ...(d ? [{ bucket: 'datasets' as const, key: d.id, value: d }] : []),
     ...(ev ? [{ bucket: 'research' as const, key: st.id, value: ev }] : []),
   ]);
+  if (openingView !== undefined && openingView !== viewSerial) return;
   study = st;
   data = d;
   cursorIndex = undefined;
@@ -462,6 +530,15 @@ async function acceptImported(
   studies.push(structuredClone(st));
   void updatePref('active', st.id).catch(storageError);
   goto(destination);
+}
+type StudyScreen = 'workspace' | 'intelligence' | 'methods' | 'evidence' | 'plate';
+async function openMarketStudy(sheet: MarketSheet, market: Market, minutes: number, id: string, destination: StudyScreen) {
+  const next = freezeMarketStudy(sheet, market, minutes, id);
+  const prior = studies.find(st => st.datasetId === next.datasetId && st.method === id &&
+    JSON.stringify(st.marketRecord?.anchorOptions) === JSON.stringify(next.marketRecord?.anchorOptions) && st.marketRecord?.cutoff === next.marketRecord?.cutoff && st.marketRecord?.anchorStart === next.marketRecord?.anchorStart &&
+    JSON.stringify(st.fields) === JSON.stringify(next.fields) && JSON.stringify(st.forms) === JSON.stringify(next.forms));
+  if (prior) { await openStudy(prior.id, destination); return; }
+  await acceptImported(next, sheet.data, undefined, destination, viewSerial);
 }
 async function saveObservedWindow(
   index: number,
@@ -481,6 +558,18 @@ async function saveObservedWindow(
     checksum,
   });
   if (turn !== viewSerial || original !== data) return;
+  if(original.source==='market' && study.marketRecord){
+    const venue=markets.find(m=>m.symbol===original.symbol);
+    if(!venue)throw Error('Unknown venue for this snapshot.');
+    const minutes=study.marketRecord.minutes;
+    const {analyzeMarket}=await import('./live-analysis');
+    if(turn!==viewSerial||original!==data)return;
+    const reading=analyzeMarket(subset,venue,minutes,undefined,study.marketRecord.anchorOptions??{legacy:true});
+    const frozen=freezeMarketStudy({data:subset,report:reading,gaps:0},venue,minutes,method);
+    if(Object.keys(fields).length)updateInputs(frozen,fields);
+    await acceptImported(frozen,subset,undefined,'workspace',turn);
+    return;
+  }
   const next = newStudy(
     original.symbol + ' · ' + method + ' · bar ' + (index + 1),
     original.source,
@@ -513,6 +602,24 @@ async function previewImport(form: HTMLFormElement) {
     return;
   }
   const payload = input.payload;
+  if (payload.schema === reviewSchema) {
+    const replay=await readMarketReview(payload);
+    if(!current())return;
+    closeDialog();
+    openBlind({data:replay.data,report:{options:{}}},replay.m,replay.minutes,replay.decision,replay.outcome,replay.target);
+    return;
+  }
+  if (payload.schema === blindSchema) {
+    const {decision,outcome}=readBlindSetup(payload);
+    window.history.pushState({},'',setupHash(outcome.minutes,outcome.cutoff,outcome.pair,undefined,undefined,{legacy:outcome.engine===previousRule?true:undefined})+'&blind='+decision.cutoff);
+    goto('live',false);return;
+  }
+  if (payload.schema === setupSchema) {
+    const recipe = checkedSetup(payload);
+    window.history.pushState({}, '', setupHash(recipe.minutes, recipe.cutoff,recipe.pair,undefined,undefined,{manual:recipe.manual,legacy:recipe.engine===previousRule?true:undefined}));
+    goto('live', false);
+    return;
+  }
   if (payload.schema === 'cyphr.study/1') {
     const opened = await reopen(payload);
     if (!current()) return;
@@ -528,9 +635,11 @@ async function previewImport(form: HTMLFormElement) {
     const ev = await (await import('./evidence')).runFromRecord(payload);
     if (!current()) return;
     const studyId = study.id;
-    await commit([{ bucket: 'research', key: studyId, value: ev }]);
-    if (!current() || study.id !== studyId) return;
-    record = ev;
+    if (studyEvidence(ev,data)) {
+      await commit([{ bucket: 'research', key: studyId, value: ev }]);
+      if (!current() || study.id !== studyId) return;
+      record = ev; previewEvidence = undefined;
+    } else previewEvidence = ev;
     goto('evidence');
     return;
   }
@@ -591,7 +700,7 @@ async function onAction(act: string, el: HTMLElement) {
       showDialog('inspect', 'Inspect calculation', inspector(study, result, data));
       return;
     case 'scale-lens':
-      showDialog('scale-lens', 'Scale Lens', inspector(study, result, data));
+      showDialog('scale-lens', 'Price scale comparison', inspector(study, result, data));
       return;
     case 'to-plate':
       goto('plate');
@@ -651,6 +760,9 @@ async function onAction(act: string, el: HTMLElement) {
         'graticule-' + study.method + '.json',
         JSON.stringify(await portable(study, result, data, record), null, 2),
       );
+      return;
+    case 'card-preview':
+      previewStudyCard(study,result,data);
       return;
     case 'png':
       el.setAttribute('aria-busy', 'true');
@@ -760,14 +872,40 @@ document.addEventListener('click', (e) => {
     return;
   }
   const go = async () => {
+    if(screen==='live' && document.querySelector('.lt-desk[aria-busy="true"]') && (el.dataset.method || ['workspace','intelligence','methods','evidence','plate'].includes(el.dataset.screen??''))){
+      e.preventDefault();
+      const waitRoot=document.getElementById('main')!, interval=document.querySelector<HTMLSelectElement>('#lt-interval')?.value, market=document.querySelector<HTMLSelectElement>('#lt-market')?.value;
+      const done=await new Promise<boolean>(resolve=>{
+        const finish=(success:boolean)=>{clearTimeout(timer);waitRoot.removeEventListener('atlas-report-ready',ready);resolve(success);};
+        const ready=()=>finish(true),timer=setTimeout(()=>finish(false),10000);
+        waitRoot.addEventListener('atlas-report-ready',ready,{once:true});
+      });
+      if(!el.isConnected||interval!==document.querySelector<HTMLSelectElement>('#lt-interval')?.value||market!==document.querySelector<HTMLSelectElement>('#lt-market')?.value)return;
+      if(!done){toast('The market calculation is still unavailable. Retry the feed.');return;}
+    }
     if (el.dataset.screen) {
       e.preventDefault();
-      goto(el.dataset.screen as Screen);
+      const target = el.dataset.screen as Screen;
+      if (target === 'live' && screen === 'live' && el instanceof HTMLAnchorElement && el.hash.includes('pair=')) {
+        if (el.hash !== location.hash) window.history.pushState({},'',el.hash);
+        followURL(); return;
+      }
+      if (screen === 'live' && document.querySelector('.lt-desk[data-metal="true"]') && ['workspace','intelligence','evidence','plate','methods'].includes(target)) {
+        document.dispatchEvent(new CustomEvent('atlas-metal-view', { detail: target }));
+        return;
+      }
+      if(screen==='live' && liveSelection && ['intelligence','methods','workspace','evidence','plate'].includes(target)) {
+        const {sheet,market,minutes}=liveSelection;
+        await openMarketStudy(sheet,market,minutes,'rotation',target as StudyScreen);
+      } else goto(target);
       return;
     }
     if (el.dataset.method) {
       e.preventDefault();
-      chooseMethod(el.dataset.method);
+      if(screen==='live' && liveSelection) {
+        const {sheet,market,minutes}=liveSelection;
+        await openMarketStudy(sheet,market,minutes,el.dataset.method,'workspace');
+      } else chooseMethod(el.dataset.method);
       return;
     }
     if (el.dataset.action) {
@@ -924,6 +1062,7 @@ document.addEventListener('submit', (e) => {
   void submit().catch((err) => showError(err, modal.open ? modal : document));
 });
 document.addEventListener('keydown', (e) => {
+  if(document.querySelector('.export-dialog[open],dialog.lt-blind[open]'))return;
   const band = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-band]') : null;
   if (band?.dataset.band && (e.key === 'Enter' || e.key === ' ')) {
     e.preventDefault();
@@ -980,7 +1119,7 @@ async function boot() {
       result = snapshot(prior, d);
       study = structuredClone(prior);
       data = d;
-      record = await read('research', prior.id);
+      record = studyEvidence(await read<EvidenceRecord>('research', prior.id), d);
     } else {
       data = await atlasDataset();
       study.datasetId = data.id;

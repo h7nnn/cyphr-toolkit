@@ -15,7 +15,7 @@ export async function checkWorkerUpdate(ctx) {
   const url = 'http://127.0.0.1:' + server.httpServer.address().port;
   try {
     const p = await ctx.newPage();
-    await p.goto(url);
+    await p.goto(url + '#/intelligence');
     await p.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
     const old = await p.evaluate(async () => {
       await caches.open('unrelated-check');
@@ -40,7 +40,7 @@ export async function checkWorkerUpdate(ctx) {
     await p.waitForFunction(() => document.querySelector('.ev-value')?.textContent === '−4.2 pp');
     await p.close();
     const reopened = await ctx.newPage();
-    await reopened.goto(url);
+    await reopened.goto(url + '#/intelligence');
     await reopened.waitForFunction(
       () => document.querySelector('#asof-status')?.textContent === 'Bar 64 of 64',
     );

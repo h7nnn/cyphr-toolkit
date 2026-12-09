@@ -14,8 +14,8 @@
   --p-muted: #515b51;
   --p-rule: #b5b6a6;
   --print: #a53b20;
-  --sans: 'Instrument Sans', 'Graticule Symbols', Arial, sans-serif;
-  --display: 'Barlow Condensed', 'Graticule Symbols', 'Arial Narrow', sans-serif;
+  --sans: 'Inter', 'Graticule Symbols', Arial, sans-serif;
+  --display: 'Bricolage Grotesque', 'Graticule Symbols', 'Arial Narrow', sans-serif;
   --mono: 'IBM Plex Mono', 'Graticule Symbols', monospace;
   --gutter: clamp(20px, 3.75vw, 76px);
   color-scheme: dark;

@@ -89,6 +89,16 @@ const desk: Entry[] = [
     [],
   ),
 ];
+// Readers can find a construction by its current label, its archive title, or its stable ID.
+const displayNames: Record<string,string> = {
+  golden:'Opening price levels', vibration:'Root rotation table', sq9:'Square-root steps', angles:'Price ratio table',
+  'scale-lens':'Price scale comparison', extremes:'High and low divisions', 'square-grid':'Price and time grid',
+  doctrine:'Root-step comparison', reversal:'Cycle date overlaps', mass:'Cycle count density', qt:'Quarter-cycle dates',
+  cyc:'Cycle anniversaries', dz:'Cycle date windows', em:'Cycle fractions', bt:'Price and date projections',
+  backtest:'Level touch check', conf:'Levels near price', heat:'Price clusters', overbalance:'Swing overbalance',
+  lm:'Level deviation', 'ohlc-swing':'High and low swings', 'prior-extreme-retests':'High and low retests',
+  'campaign-comparison':'Price move comparison', 'close-balance':'Closing streaks', 'seasonal-extremes':'Seasonal highs and lows',
+};
 const entries = [
   ...priceMethods,
   ...timeMethods,
@@ -98,7 +108,12 @@ const entries = [
   ...atlasTapeMethods,
   seasonalExtremes,
   ...desk,
-].map((method) => ({ ...method, fields: supplyCustomFields(method.fields) }));
+].map((method) => ({
+  ...method,
+  name: displayNames[method.id] ?? method.name,
+  aliases: displayNames[method.id] ? [...new Set([method.name, ...method.aliases])] : method.aliases,
+  fields: supplyCustomFields(method.fields),
+}));
 const byId = new Map(entries.map((m) => [m.id, m]));
 const aliases = new Map<string, string>();
 for (const m of entries)

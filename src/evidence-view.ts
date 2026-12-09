@@ -14,6 +14,9 @@ import './evidence.css';
 export interface EvidenceOptions {
   dataset?: EvidenceDatasetInput;
   initialRecord?: EvidenceRecord;
+  externalPreview?: boolean;
+  studyRecord?: EvidenceRecord;
+  marketSettings?: ReplaySettings;
   onRecord?: (record: EvidenceRecord) => void;
   onNavigate?: (id: string) => void;
 }
@@ -86,7 +89,7 @@ function tallies(rec: EvidenceRecord) {
     '<div class="ev-tallies">' +
     [
       ['method', 'Construction', r.methodTouches],
-      ['twin', 'Null Twin', r.twinTouches],
+      ['twin', 'Matched baseline', r.twinTouches],
     ]
       .map(
         ([key, name, n]) =>
@@ -143,7 +146,7 @@ function matrix(rec: EvidenceRecord, selected: number, page: number) {
     .map((e, i) => {
       const label = e.exclusion
         ? 'Excluded, ' + e.exclusion
-        : 'Construction ' + outcome(e.method) + ', Null Twin ' + outcome(e.twin);
+        : 'Construction ' + outcome(e.method) + ', Matched baseline ' + outcome(e.twin);
       return (
         '<button type="button" data-window="' +
         esc(e.id) +
@@ -173,7 +176,7 @@ function matrix(rec: EvidenceRecord, selected: number, page: number) {
     pagination +
     '</div>' +
     (visible.length
-      ? '<div class="ev-map"><div class="ev-map-labels" aria-hidden="true"><span>Construction</span><span>Null Twin</span><span>Window</span></div><div class="ev-map-scroll"><div class="ev-matrix" role="group" aria-label="Paired windows. Use left and right arrow keys to inspect." style="--ev-n:' +
+      ? '<div class="ev-map"><div class="ev-map-labels" aria-hidden="true"><span>Construction</span><span>Matched baseline</span><span>Window</span></div><div class="ev-map-scroll"><div class="ev-matrix" role="group" aria-label="Paired windows. Use left and right arrow keys to inspect." style="--ev-n:' +
         visible.length +
         '">' +
         cells +
@@ -188,7 +191,7 @@ function difference(rec: EvidenceRecord) {
   return (
     '<aside class="ev-reading"><span class="ev-kicker">Paired rate difference</span><p class="ev-value">' +
     pp(r.differencePP) +
-    ' <small>pp</small></p><p class="ev-reading-denom">Construction minus the fixed twin across ' +
+    ' <small>pp</small></p><p class="ev-reading-denom">Construction minus the matched baseline across ' +
     countFormat(r.eligible) +
     ' eligible windows.</p><div class="ev-verdict"><b>' +
     esc(r.status) +
@@ -241,7 +244,7 @@ function windowDetail(rec: EvidenceRecord, e: EventRow | undefined) {
     '<dl class="ev-window-fields">' +
     meta('Anchor', grouped(e.anchor ?? 'N/A') + ' ' + d.unit) +
     meta('Construction', grouped(e.methodLevel ?? 'N/A') + ' · ' + outcome(e.method)) +
-    meta('Null Twin', grouped(e.twinLevel ?? 'N/A') + ' · ' + outcome(e.twin)) +
+    meta('Matched baseline', grouped(e.twinLevel ?? 'N/A') + ' · ' + outcome(e.twin)) +
     meta('Fold', 'F' + id(e.fold)) +
     '</dl>' +
     (e.exclusion ? '<p>' + esc(e.exclusion) + '</p>' : '') +
@@ -478,7 +481,7 @@ function ledgerCSV(record: EvidenceRecord): string {
       'Anchor time, UTC',
       'Anchor',
       'Method level',
-      'Null Twin level',
+      'Matched baseline level',
       'Method first touch, bar',
       'Twin first touch, bar',
       'Method gap bars',
@@ -507,14 +510,15 @@ export function mountEvidence(root: HTMLElement, options: EvidenceOptions = {}):
     cancelled = false,
     generation = 0;
   const saved = options.initialRecord;
-  const restored: Mode =
-    !saved || saved.dataset.kind === 'control-higher'
+  const restored: Mode = options.externalPreview ? 'imported' :
+    !saved && (options.marketSettings || options.dataset?.source === 'local' || options.dataset?.source === 'market') ? 'local' : !saved || saved.dataset.kind === 'control-higher'
       ? 'reversed'
       : saved.dataset.kind === 'tie'
         ? 'tie'
         : options.dataset?.id === saved.dataset.id
           ? 'local'
           : 'imported';
+  let attached = options.studyRecord ?? (restored === 'local' ? saved : undefined);
   let mode: Mode = restored,
     record: EvidenceRecord | undefined,
     selected = 1,
@@ -522,7 +526,7 @@ export function mountEvidence(root: HTMLElement, options: EvidenceOptions = {}):
   let pending = false,
     error = '',
     settings: ReplaySettings =
-      saved?.dataset.kind === 'walk-forward' ? saved.manifest.settings : {};
+      saved?.dataset.kind === 'walk-forward' ? saved.manifest.settings : options.marketSettings ?? {};
   const openDetails = new Set<string>();
   function render() {
     if (cancelled) return;
@@ -595,7 +599,7 @@ export function mountEvidence(root: HTMLElement, options: EvidenceOptions = {}):
       (options.onNavigate
         ? '<div class="ev-related">' +
           btn('projection', 'Projection ledger') +
-          btn('audit', 'Single-window audit') +
+          btn('audit', 'Level touch check') +
           '</div>'
         : '') +
       '</section><small class="ev-disclaimer">Decision support only.</small></div>';
@@ -655,7 +659,10 @@ export function mountEvidence(root: HTMLElement, options: EvidenceOptions = {}):
       record = event.data.record;
       selected = record.result.events[0]?.id ?? 0;
       page = 0;
-      options.onRecord?.(record);
+      if (mode === 'local' && record.dataset.kind === 'walk-forward') {
+        attached = record;
+        options.onRecord?.(record);
+      }
       render();
     };
     worker.postMessage(job);
@@ -731,7 +738,13 @@ export function mountEvidence(root: HTMLElement, options: EvidenceOptions = {}):
       error = '';
       openDetails.clear();
       if (mode === 'reversed' || mode === 'tie') run({ type: 'fixture', mode });
-      else render();
+      else if (mode === 'local' && attached) {
+        settings = attached.manifest.settings;
+        run({ type: 'rerun', record: attached });
+      } else if (mode === 'local' && options.dataset) {
+        settings = options.marketSettings ?? {};
+        run({ type: 'walk', dataset: options.dataset, settings });
+      } else render();
     } else if (t instanceof HTMLInputElement && t.hasAttribute('data-ev-file')) {
       const file = t.files?.[0];
       if (!file) return;
@@ -796,6 +809,7 @@ export function mountEvidence(root: HTMLElement, options: EvidenceOptions = {}):
   root.addEventListener('submit', onsubmit);
   root.addEventListener('keydown', onkey);
   if (options.initialRecord) run({ type: 'rerun', record: options.initialRecord });
+  else if(mode === 'local' && options.dataset) run({type:'walk',dataset:options.dataset,settings});
   else run({ type: 'fixture', mode: 'reversed' });
   return () => {
     cancelled = true;

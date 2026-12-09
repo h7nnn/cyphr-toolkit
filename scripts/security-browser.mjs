@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { releaseServer } from './serve.mjs';
 
-const root = resolve('dist');
+const root = resolve(process.env.CYPHR_QA_ROOT || 'dist');
 const host = await releaseServer(root);
 await new Promise((r) => host.listen(0, '127.0.0.1', r));
 const base = 'http://127.0.0.1:' + host.address().port + '/';
@@ -19,7 +19,7 @@ try {
     addEventListener('securitypolicyviolation', (event) => window.atlasPolicyViolations.push(event.effectiveDirective));
   });
   const p = await ctx.newPage();
-  const first = await p.goto(base);
+  const first = await p.goto(base + '#/intelligence');
   assert.equal(first.status(), 200);
   assert.match(first.headers()['content-security-policy'], /frame-ancestors 'none'/);
   await p.waitForFunction(() => document.querySelector('#asof-status')?.textContent === 'Bar 64 of 64');
@@ -59,6 +59,16 @@ try {
     assert.equal(response.status(), 404);
     await missing.close();
   }
+  const recovery = await ctx.newPage();
+  await recovery.goto(base + '#/workspace/no-such-method');
+  await recovery.waitForURL('**/#/methods');
+  await recovery.locator('.dir-header h1').waitFor();
+  await recovery.goto(base + '#/retired');
+  await recovery.getByRole('heading',{name:'Retired method'}).waitFor();
+  await recovery.goto(base + '#main');
+  await recovery.reload();
+  await recovery.locator('#lt-instrument').waitFor();
+  await recovery.close();
   await ctx.setOffline(true);
   await p.reload();
   await p.locator('.plate-sheet .brandmark').waitFor();
@@ -68,7 +78,7 @@ try {
   assert.deepEqual(await p.evaluate(() => window.atlasPolicyViolations), []);
   const report = {distribution:'production dist on included loopback server', chromium: browser.version(),
     viewports:widths, refusingPaths:checked, bothImportDialogsChecked:true, hostedPolicyViolations:0,
-    offlineLogoAndResearch:true, releaseReceipt:JSON.parse(await readFile('proof/security-release.json','utf8')).standaloneSHA256};
+    offlineLogoAndResearch:true, releaseReceipt:JSON.parse(await readFile(process.env.CYPHR_SECURITY_RECEIPT || 'proof/security-release.json','utf8')).standaloneSHA256};
   await writeFile('proof/security-browser.json', JSON.stringify(report,null,2) + '\n');
   console.log('PASS production headers, seven masthead widths, both import boundaries, seven HTTP denials, offline logo and research');
 } finally {
