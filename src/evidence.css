@@ -10,9 +10,9 @@
   --ev-paper-muted: #515b51;
   --ev-paper-rule: #b5b6a6;
   --ev-print: #a53b20;
-  --ev-sans: 'Instrument Sans', Arial, sans-serif;
+  --ev-sans: 'Inter', Arial, sans-serif;
   --ev-mono: 'IBM Plex Mono', ui-monospace, monospace;
-  --ev-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --ev-display: 'Bricolage Grotesque', 'Arial Narrow', sans-serif;
   color: var(--ev-ink);
   font-family: var(--ev-sans);
   min-width: 0;

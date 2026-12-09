@@ -203,7 +203,7 @@ function doctrine(): string {
     <div><span>One integer root step</span><strong>${esc(step[3])}<small>points</small></strong><code>(10 + 1)²</code></div>
     <div><span>One positive full turn</span><strong>${esc(turn[3])}<small>points</small></strong><code>(10 + 360/180)²</code></div>
     </div><p class="sb-prose">At an anchor of 100 points the base root is 10. With unit quote scale and multiplier, each 180° advances the root by one. The two labels therefore describe displacements of +1 and +2.</p>
-    ${table(['Convention', 'Executable source', 'Root shift', 'Constructed level · points'], answer.rows, 'Doctrine Diff worked comparison')}
+    ${table(['Convention', 'Executable source', 'Root shift', 'Constructed level · points'], answer.rows, 'Root-step comparison worked comparison')}
     <dl class="sb-facts">${fact('Integer-step source', old.source)}${fact('Continuous-turn source', modern.source)}${fact('Implementation', modern.author)}${fact('Evidence status', 'Mathematical example')}</dl>`;
 }
 
@@ -311,7 +311,7 @@ export function mountSourcebook(
             ['sources', 'Source readings'],
             ['methods', 'Methods'],
             ['plates', 'Historical plates'],
-            ['doctrine', 'Doctrine Diff'],
+            ['doctrine', 'Root-step comparison'],
           ] as const
         )
           .map(

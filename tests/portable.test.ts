@@ -28,3 +28,22 @@ test('price-only exports have null time coordinates and a fresh copy reproduces 
   assert.notEqual(copy.study.id, st.id);
   assert.deepEqual(copy.snapshot.rawRows, output.rawRows);
 });
+
+test('only evidence computed on these exact study bars is attached or re-exported',async()=>{
+  const {syntheticDataset} = await import('../src/data');
+  const {createWalkForward,createFixture} = await import('../src/evidence');
+  const {studyEvidence} = await import('../src/study-evidence');
+  const data=await syntheticDataset('100',80), st=newStudy('Attached tape','synthetic');
+  st.datasetId=data.id;
+  const good=await createWalkForward(data,{horizon:4});
+  assert.equal(studyEvidence(good,data),good);
+  const example=await createFixture('tie');
+  assert.equal(studyEvidence(example,data),undefined);
+  const altered=structuredClone(good);
+  altered.dataset.bars[2].close='1';
+  assert.equal(studyEvidence(altered,data),undefined);
+  const output=snapshot(st,data);
+  assert.equal((await portable(st,output,data,example)).evidence,null);
+  const opened=await reopen(await portable(st,output,data,good));
+  assert.equal(opened.evidence?.manifestChecksum,good.manifestChecksum);
+});

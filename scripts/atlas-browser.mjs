@@ -13,6 +13,7 @@ const { methods } = await tsImport('../src/catalog.ts', import.meta.url);
 const executable = methods.filter((m) => !['Desk', 'Archive'].includes(m.group));
 const server = await preview({
   configFile: false,
+  build: {outDir: process.env.CYPHR_QA_ROOT || 'dist'},
   preview: { host: '127.0.0.1', port: 0 },
   logLevel: 'error',
 });
@@ -32,7 +33,11 @@ const shot = async (p, name, fullPage = false) => {
   await p.evaluate(() => document.fonts.ready);
   await p.screenshot({ path: 'proof/' + name, animations: 'disabled', fullPage });
 };
-const nav = (p, screen) => p.locator('nav [data-screen="' + screen + '"]').click();
+const nav = async (p, screen) => {
+  const link = p.locator('nav [data-screen="' + screen + '"]');
+  if (!(await link.isVisible())) await p.locator('#nav-toggle').click();
+  await link.click();
+};
 async function waitText(p, id, text) {
   await p.waitForFunction(
     ([id, want]) => document.querySelector(id)?.textContent === want,
@@ -81,7 +86,7 @@ try {
   p.on('request', (r) => {
     if (/^https?:/.test(r.url()) && !r.url().startsWith(web)) remote.push(r.url());
   });
-  await p.goto(web);
+  await p.goto(web + '#/intelligence');
   await waitText(p, '#asof-status', 'Bar 64 of 64');
   await shot(p, 'atlas-cover.png');
   await shot(p, 'atlas-intelligence-full.png', true);
@@ -247,7 +252,7 @@ try {
   let standaloneMode = 'Local file, offline from initial navigation';
   let singleServer;
   try {
-    await q.goto(file);
+    await q.goto(file + '#/intelligence');
   } catch (err) {
     if (!String(err).includes('ERR_BLOCKED_BY_ADMINISTRATOR')) throw err;
     // Managed Chromium blocks file URLs. Serve only the one local HTML file, then disconnect.
@@ -270,7 +275,7 @@ try {
     await new Promise((r) => singleServer.listen(0, '127.0.0.1', r));
     try {
       await local.setOffline(false);
-      await q.goto('http://127.0.0.1:' + singleServer.address().port + '/');
+      await q.goto('http://127.0.0.1:' + singleServer.address().port + '/#/intelligence');
       await local.setOffline(true);
     } finally {
       await new Promise((r) => singleServer.close(r));

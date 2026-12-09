@@ -274,7 +274,7 @@ export function intelligenceFigure(dataset: Dataset, endIndex: number): string {
     title,
     description,
     `
-<text class="price-section-heading" x="4%" y="10%" font-size="20" font-family="'Instrument Sans', sans-serif" font-weight="600" letter-spacing="-.55">Price / time section</text>
+<text class="price-section-heading" x="4%" y="10%" font-size="20" font-family="'Inter', sans-serif" font-weight="600" letter-spacing="-.55">Price / time section</text>
 <text class="price-section-span" x="96%" y="10%" text-anchor="end">${esc(barCaption)}</text>
 <svg x="4%" y="19%" width="92%" height="57.5%" overflow="visible">
   <svg class="range-window" width="calc(100% - 82px)" height="100%" overflow="visible">

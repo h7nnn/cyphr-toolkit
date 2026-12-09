@@ -25,7 +25,7 @@ if (!url) {
     configFile: false,
     root: root.pathname,
     preview: { host: '127.0.0.1', port: 0, open: false },
-    build: { outDir: 'dist' },
+    build: { outDir: process.env.CYPHR_QA_ROOT || 'dist' },
     logLevel: 'error',
   });
   const port = fixture.httpServer.address().port;
@@ -79,11 +79,11 @@ const act = (p, key) =>
     .locator('[data-action="' + key + '"]:visible')
     .last()
     .click();
-const screen = (p, key) =>
-  p
-    .locator('nav [data-screen="' + key + '"]:visible')
-    .first()
-    .click();
+const screen = async (p, key) => {
+  const link = p.locator('nav [data-screen="' + key + '"]').first();
+  if (!(await link.isVisible())) await p.locator('#nav-toggle').click();
+  await link.click();
+};
 const close = async (p) => {
   await p.keyboard.press('Escape');
   await p.waitForSelector('#overlay[open]', { state: 'hidden' });
@@ -467,7 +467,7 @@ try {
       await persistent.setOffline(true);
       await cdp.send('PWA.launch', { manifestId: base.href });
       const window = await opened;
-      await window.locator('#atlas-drawing > svg').waitFor();
+      await window.waitForFunction(() => document.querySelector('#lt-status')?.textContent === 'Offline');
       await screen(window, 'workspace');
       await reading(window, '23,603.38');
       await act(window, 'next');
@@ -734,7 +734,7 @@ try {
       outputPath('terrain-ledger.pdf'),
       '-',
     ]);
-    assert.ok(paper.includes('Terrain'));
+    assert.ok(paper.includes('Price clusters'));
     assert.ok(paper.includes('Band 10'));
     assert.ok(paper.includes('Decision support only.'));
     return { rangeDivisions: 8, terrainSelection: 'Band 2', terrainPrint: true };

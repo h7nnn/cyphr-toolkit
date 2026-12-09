@@ -8,8 +8,8 @@
   --sb-blue: #173caa;
   --sb-blue-fill: #173caa;
   --sb-on-blue: #fff;
-  --sb-sans: 'Instrument Sans', system-ui, sans-serif;
-  --sb-display: 'Archivo Black', 'Instrument Sans', system-ui, sans-serif;
+  --sb-sans: 'Inter', system-ui, sans-serif;
+  --sb-display: 'Bricolage Grotesque', 'Inter', system-ui, sans-serif;
   --sb-mono: 'IBM Plex Mono', ui-monospace, monospace;
   font: 400 1rem/1.5 var(--sb-sans);
   color: var(--sb-ink);
@@ -226,8 +226,8 @@
   margin: 0;
   max-width: 22ch;
   color: var(--sb-ink);
-  font: 400 clamp(2.1rem, 4.1vw, 4.3rem) / 0.99 var(--sb-display);
-  letter-spacing: -0.065em;
+  font: 760 clamp(2.1rem, 4.1vw, 4.3rem) / 0.99 var(--sb-display);
+  letter-spacing: -0.03em;
 }
 .sb-paper h2:focus {
   outline: 0;
@@ -264,7 +264,7 @@
 }
 .sb-work h3 {
   margin: 0;
-  font: 400 clamp(1.18rem, 2vw, 1.6rem) / 1.16 var(--sb-display);
+  font: 760 clamp(1.18rem, 2vw, 1.6rem) / 1.16 var(--sb-display);
   letter-spacing: -0.047em;
 }
 .sb-work p,
@@ -398,7 +398,7 @@
   font: 500 0.95rem/1.48 var(--sb-mono);
 }
 .sb-book > strong {
-  font: 400 1.3rem/1.2 var(--sb-display);
+  font: 760 1.3rem/1.2 var(--sb-display);
 }
 .sb-book p {
   margin: 0.45rem 0 0;
@@ -455,7 +455,7 @@
 .sb-comparison strong {
   display: block;
   color: var(--sb-ink);
-  font: 400 clamp(1.4rem, 3vw, 2.6rem) / 1.25 var(--sb-display);
+  font: 760 clamp(1.4rem, 3vw, 2.6rem) / 1.25 var(--sb-display);
 }
 .sb-comparison small {
   margin-left: 0.3em;
@@ -534,4 +534,9 @@
   .sb-paper thead {
     display: table-header-group;
   }
+}
+
+.sb-heading h1 {
+  word-spacing: 0.035em;
+  line-height: 1.06;
 }

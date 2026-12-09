@@ -51,7 +51,7 @@ try {
           });
         }
       });
-      await p.goto(url);
+      await p.goto(url + '#/intelligence');
       await p.locator('#atlas-close').waitFor();
       await p.evaluate(() => document.fonts.ready);
       await p.waitForTimeout(450);

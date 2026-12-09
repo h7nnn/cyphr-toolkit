@@ -4,17 +4,26 @@
   var preferenceKeys = ["cy_adv", "cy_theme", "cy_tdays", "cyExTheme", "cyExHandle"];
   var keys = [...listKeys, ...preferenceKeys];
   var object = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
-  var fresh = () => ({ schema: "cyphr.atelier-backup", version: 1, history: [], watchlist: [], preferences: {}, issues: [] });
+  var fresh = () => ({
+    schema: "cyphr.atelier-backup",
+    version: 1,
+    history: [],
+    watchlist: [],
+    preferences: {},
+    issues: []
+  });
   var decimalPattern = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[Ee][+-]?\d+)?$/;
   var labelSecret = /\bauthorization\s*[:=]\s*(?:basic|bearer)\s+\S+|\b(?:bearer|basic)\s+\S+|\b(?:authorization|credentials?|provider[\s_-]*key|api[\s_-]*key|access[\s_-]*token|refresh[\s_-]*token|token|secret|password|passwd|webhook)\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi;
   var longSecret = /\b(?:sk[_-]|pk[_-](?:live|test)[_-]|gh[pousr]_|xox[baprs]-|AKIA)[A-Za-z0-9_./+=-]+|\b[A-Fa-f0-9]{24,}\b|\b(?=[A-Za-z\d/_+=-]{28,}\b)(?=[A-Za-z\d/_+=-]*[A-Za-z])(?=[A-Za-z\d/_+=-]*[0-9])[A-Za-z\d/_+=-]+|\b(?:\d[ -]?){13,19}\b/g;
   var numericList = /^[\d.,+\-eE;\s]+$/;
-  function stripTags(s) { let p; while ((p = s.replace(/<[^>]*>/g, "")) !== s) s = p; return s.replace(/[<>]/g, ""); }
   function safeText(value, allowList = false) {
     if (typeof value !== "string" && typeof value !== "number") return "";
     const original = String(value).trim().replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, " ");
-    if (allowList && numericList.test(original) && original.split(/[\s,;]+/).filter(Boolean).every((x) => decimalPattern.test(x) && Number.isFinite(Number(x)) && Math.abs(Number(x)) < 1e14)) return original;
-    return stripTags(original.replace(/https?:\/\/[^\s)]+/gi, "[link removed]").replace(labelSecret, "[redacted]").replace(longSecret, "[redacted]")).slice(0, 3e3);
+    if (allowList && numericList.test(original) && original.split(/[\s,;]+/).filter(Boolean).every(
+      (x) => decimalPattern.test(x) && Number.isFinite(Number(x)) && Math.abs(Number(x)) < 1e14
+    ))
+      return original;
+    return original.replace(/https?:\/\/[^\s)]+/gi, "[link removed]").replace(labelSecret, "[redacted]").replace(longSecret, "[redacted]").replace(/[<>]/g, "").slice(0, 3e3);
   }
   function epoch(value) {
     if (typeof value !== "number" && !(typeof value === "string" && /^\d+$/.test(value))) return null;
@@ -22,7 +31,8 @@
     return Number.isSafeInteger(n) && n >= 0 && n <= 864e13 ? n : null;
   }
   function price(value) {
-    if (typeof value !== "number" && typeof value !== "string" || !decimalPattern.test(String(value).trim())) return null;
+    if (typeof value !== "number" && typeof value !== "string" || !decimalPattern.test(String(value).trim()))
+      return null;
     const n = Number(value);
     return Number.isFinite(n) && n > 0 ? String(value).trim() : null;
   }
@@ -60,7 +70,12 @@
         const candidate = safeText(row.mod).toLowerCase();
         const mod = /^[a-z][\w -]{0,44}$/.test(candidate) ? candidate : "unknown";
         const retired = mod === "numerology";
-        out.history.push({ mod, inp: retired ? "" : safeText(row.inp, mod === "swing"), res: retired ? "Retired archival method" : safeText(row.res), t: epoch(row.t) });
+        out.history.push({
+          mod,
+          inp: retired ? "" : safeText(row.inp, mod === "swing"),
+          res: retired ? "Retired archival method" : safeText(row.res),
+          t: epoch(row.t)
+        });
       } else {
         if (typeof row.s !== "string") {
           issue(out, area, "malformed");
@@ -72,7 +87,12 @@
           continue;
         }
         seen.add(symbol);
-        out.watchlist.push({ s: symbol, p: price(row.p), lv: price(row.lv), t: row.t === -1 ? -1 : epoch(row.t) ?? 0 });
+        out.watchlist.push({
+          s: symbol,
+          p: price(row.p),
+          lv: price(row.lv),
+          t: row.t === -1 ? -1 : epoch(row.t) ?? 0
+        });
       }
     }
   }
@@ -104,7 +124,11 @@
       try {
         values[k] = storage.getItem(k);
       } catch {
-        issue(out, k === "cy_h" ? "history" : k === "cy_wl" ? "watchlist" : "preferences", "unreadable");
+        issue(
+          out,
+          k === "cy_h" ? "history" : k === "cy_wl" ? "watchlist" : "preferences",
+          "unreadable"
+        );
       }
     }
     consumeRows(out, "history", values.cy_h);

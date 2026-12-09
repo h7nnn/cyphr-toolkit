@@ -2,15 +2,15 @@ import { readdir, lstat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const publicFiles = new Set([
-  '_headers', 'atelier-bridge.js', 'wireframe.webp', 'manifest.webmanifest', 'icon-32.png', 'icon-192.png', 'icon-512.png',
-  'fonts/faces.css', 'fonts/archivo-black.woff2', 'fonts/barlow-condensed-700.woff2',
+  '404.html', '_headers', 'THIRD-PARTY-NOTICES.txt', 'atelier-bridge.js', 'wireframe.webp', 'manifest.webmanifest', 'icon-32.png', 'icon-192.png', 'icon-512.png',
+  'fonts/faces.css', 'fonts/bricolage-grotesque.woff2', 'fonts/inter.woff2',
   'fonts/graticule-symbols.woff2', 'fonts/ibm-plex-mono.woff2', 'fonts/ibm-plex-mono-500.woff2',
-  'fonts/instrument-sans.woff2', 'fonts/instrument-serif-italic.woff2',
-  ...['archivoblack-OFL', 'barlowcondensed-OFL', 'dejavu-copyright', 'ibmplexmono-OFL',
-    'instrumentsans-OFL', 'instrumentserif-OFL'].map((name) => 'fonts/licenses/' + name + '.txt'),
+  'fonts/instrument-serif-italic.woff2',
+  ...['bricolagegrotesque-OFL', 'inter-OFL', 'dejavu-copyright', 'ibmplexmono-OFL',
+    'instrumentserif-OFL'].map((name) => 'fonts/licenses/' + name + '.txt'),
 ]);
-const bundleJS = /^assets\/(?:index|study\.worker|evidence(?:-view|\.worker)?|intelligence(?:-view|\.worker)|method-directory|sourcebook)-[\w-]{8}\.js$/;
-const bundleCSS = /^assets\/(?:index|intelligence-view|evidence-view|sourcebook)-[\w-]{8}\.css$/;
+const bundleJS = /^assets\/(?:index|live(?:-view|\.worker|-feed|-analysis|-anchor)|study\.worker|evidence(?:-view|\.worker)?|intelligence(?:-engine|-view|\.worker)|method-directory|sourcebook)-[\w-]{8}\.js$/;
+const bundleCSS = /^assets\/(?:index|live-view|intelligence-view|evidence-view|sourcebook)-[\w-]{8}\.css$/;
 
 export function permittedFile(name, source = false) {
   return publicFiles.has(name) || (!source && (
@@ -42,7 +42,7 @@ export function browserPolicy(inlineHash) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    inlineHash ? "connect-src 'none'" : "connect-src 'self'",
+    "connect-src " + (inlineHash ? "" : "'self' ") + "https://api.kraken.com wss://ws.kraken.com wss://api.derivws.com",
     inlineHash ? "worker-src blob:" : "worker-src 'self'",
     "manifest-src 'self'", "base-uri 'none'", "object-src 'none'", "form-action 'none'",
   ].join('; ');

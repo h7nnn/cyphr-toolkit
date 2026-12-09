@@ -10,7 +10,7 @@ import {
   rotation,
 } from './core';
 import { calculate, defaultsFor, getMethod } from './catalog';
-import type { CatalogResult } from './catalog-types';
+import { marketRows, type CatalogResult } from './catalog-types';
 import type { Dataset } from './data';
 import type { Study } from './store';
 import { angleText } from './html';
@@ -155,6 +155,7 @@ export function snapshot(study: Study, dataset?: Dataset, calculated?: CatalogRe
     raw: null,
     tickSnapped: null,
     ...result,
+    rows: dataset?.source==='market' ? marketRows(result) : result.rows,
     units:
       id === 'relative-strength'
         ? 'indexed price and percentage points'
@@ -181,6 +182,7 @@ export function reproduction(study: Study, s: Snapshot, dataset?: Dataset) {
     engineVersion: ENGINE_VERSION,
     buildHash: build,
     instrument: study.name,
+    ...(study.marketRecord ? { originalMarketSelection: study.marketRecord } : {}),
     symbol: used?.symbol ?? (scoped ? (s.metadata?.primary ?? s.metadata?.dataOrigin) : study.name),
     dataOrigin: s.metadata?.dataOrigin ?? study.source,
     attribute: used?.source ?? (scoped ? s.metadata?.dataOrigin : 'manual'),

@@ -20,7 +20,7 @@
   --blue: #1c409e;
   --sheet-blue: #143394;
   --brass: #edc856;
-  --display: 'Archivo Black', 'Instrument Sans', 'Graticule Symbols', Arial, sans-serif;
+  --display: 'Bricolage Grotesque', 'Inter', 'Graticule Symbols', Arial, sans-serif;
   --gutter: clamp(18px, 4.4vw, 78px);
   color-scheme: light;
 }
@@ -85,7 +85,7 @@ main {
 .brand {
   gap: 10px;
   letter-spacing: -0.05em;
-  font: 400 25px/0.82 var(--display);
+  font: 760 25px/0.82 var(--display);
   color: #fcf8ed;
 }
 .brand > span {
@@ -161,8 +161,8 @@ h3 {
 }
 .page-head h1,
 .page-title h1 {
-  font: 400 clamp(2.6rem, 4.8vw, 5.5rem) / 0.98 var(--display);
-  letter-spacing: -0.069em;
+  font: 760 clamp(2.6rem, 4.8vw, 5.5rem) / 0.98 var(--display);
+  letter-spacing: -0.031em;
   overflow-wrap: anywhere;
 }
 .section-head h2,
@@ -231,8 +231,8 @@ h3 {
 }
 .cover-type h1,
 .empty-intel h1 {
-  font: 400 clamp(3.45rem, 6.45vw, 7.5rem) / 0.91 var(--display);
-  letter-spacing: -0.073em;
+  font: 760 clamp(3.45rem, 6.45vw, 7.5rem) / 0.91 var(--display);
+  letter-spacing: -0.034em;
   margin: -0.045em 0 0 -0.045em;
 }
 .front-deck {
@@ -480,8 +480,8 @@ h3 {
 }
 .folio-title h2 {
   margin-top: 4px;
-  font: 400 clamp(1.85rem, 3.3vw, 3.8rem) / 0.99 var(--display);
-  letter-spacing: -0.075em;
+  font: 760 clamp(1.85rem, 3.3vw, 3.8rem) / 0.99 var(--display);
+  letter-spacing: -0.031em;
 }
 .file-action {
   gap: 8px;
@@ -948,3 +948,58 @@ h3 {
   min-width: 7rem;
 }
 
+
+.export-dialog {width:min(92vw,970px);max-height:93dvh;padding:0;background:var(--panel);color:var(--ink);border:1px solid var(--edge);overflow:auto;}
+.export-dialog::backdrop {background:rgb(8 16 18 / 74%);}
+.export-dialog .dialog-head {padding:14px 20px;border-bottom:1px solid var(--rule);}
+.export-dialog .dialog-head h2 {margin:0;font: 760 clamp(1.55rem,4vw,2.4rem)/1.1 var(--display);letter-spacing:-.05em;}
+.export-controls {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px;padding:12px 20px;}
+.export-controls label {display:flex;align-items:center;gap:8px;font:500 .77rem var(--mono);}
+.export-controls select {background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:0;padding:7px;}
+.export-controls .primary-btn {min-height:36px;}
+.export-state {padding:0 20px;font:.8rem var(--sans);}.export-state:empty {display:none;}
+.export-proof {background:#d4d6cb;padding:clamp(8px,1.8vw,24px);display:flex;justify-content:center;}
+.export-proof img {max-width:100%;max-height:62dvh;width:auto;height:auto;object-fit:contain;}
+.export-proof img:not([src]) {visibility:hidden;min-height:100px;}
+.plate-name {align-items:stretch;}
+.plate-reading {background:#193d8b;color:#fffbea;padding:14px 20px;border-left:5px solid #eac963;align-self:stretch;}
+.plate-reading small {color:#edf1fc;}
+.plate-reading strong {color:#fffbea;font-family:'Inter',var(--sans);line-height:1;}
+.plate-name h2 {font-family:var(--display);font-style:normal;letter-spacing:-.045em;}
+@media print {.plate-reading {color:#172324;background:transparent;border-color:#172324;}.plate-reading strong,.plate-reading small {color:#172324;}.export-dialog {display:none;}}
+
+@page cyphr-square {size:210mm 210mm;margin:0;}
+@page cyphr-landscape {size:280mm 157.5mm;margin:0;}
+@media print {
+  body[data-card-print=square],body[data-card-print=square] .export-dialog {page:cyphr-square;}
+  body[data-card-print=landscape],body[data-card-print=landscape] .export-dialog {page:cyphr-landscape;}
+  body[data-card-print] {margin:0!important;padding:0!important;}
+  body[data-card-print] > :not(.export-dialog) {display:none!important;}
+  body[data-card-print] .export-dialog[open] {display:block!important;position:static!important;margin:0!important;inset:auto!important;max-width:none!important;max-height:none!important;width:100%!important;height:auto!important;overflow:visible;border:0;background:white;}
+  body[data-card-print] .export-dialog :is(.dialog-head,.export-controls,.export-state) {display:none!important;}
+  body[data-card-print] .export-proof {display:block;margin:0;padding:0;background:none;}
+  body[data-card-print] .export-proof img {display:block;margin:0;width:100%;height:auto;max-height:none;}
+  body[data-card-print] .export-dialog::backdrop {background:transparent;}
+}
+
+.mast-inner > .brand {order:0;}
+.mast-inner > .nav-main {order:1;}
+.mast-inner > .mast-actions {order:2;}
+.nav-toggle {display:none;}
+.page-head h1,.page-title h1,.cover-type h1 {word-spacing:.035em;line-height:1.04;}
+.app-footer {font-size:.8125rem;}
+@media(max-width:850px) {
+  .mast-inner {display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"brand actions toggle" "nav nav nav";gap:0 8px;padding:0 var(--gutter);}
+  .mast-inner > .brand {grid-area:brand;min-height:53px;height:auto;}
+  .mast-inner > .mast-actions {grid-area:actions;gap:2px;}
+  .mast-actions .search-btn,.mast-actions .settings {width:42px;height:42px;min-height:42px;display:inline-flex;align-items:center;justify-content:center;padding:0;background:transparent;border:none;}
+  .mast-actions .search-btn span,.mast-actions .search-btn kbd {display:none;}
+  .nav-toggle {grid-area:toggle;align-self:center;display:inline-flex;align-items:center;gap:8px;min-height:40px;min-width:62px;color:#fbf8ee;background:transparent;border:1px solid #87928a;padding:5px 9px;border-radius:0;font:600 .875rem var(--sans);}
+  .nav-toggle::after {content:'';width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-top:-3px;}
+  .nav-toggle[aria-expanded="true"]::after {transform:rotate(225deg);margin-top:4px;}
+  .mast-inner > .nav-main {display:none;grid-area:nav;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 15px;padding:4px 0 10px;margin:0;border-top:1px solid #637269;width:100%;overflow:visible;}
+  .masthead[data-menu="true"] .nav-main {display:grid;}
+  .mast-inner .nav-main a {display:flex;align-items:center;min-height:44px;padding:5px 4px;border-bottom:1px solid #526158;white-space:normal;color:#eef1eb;font:540 .9375rem var(--sans);}
+  .mast-inner .nav-main a[aria-current] {font-weight:700;color:#f4d773;}
+  .mast-inner .nav-main a[aria-current]::after {display:none;}
+}

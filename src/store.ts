@@ -1,5 +1,10 @@
 import type { Dataset } from './data';
+import type { AnchorOptions } from './anchor-choice';
 import type { LegacyImport } from './legacy';
+export interface MarketRecord {
+  venue: 'Kraken'; symbol: string; minutes: number; anchorStart: string; anchorKnownThrough: string;
+  cutoff: string; rule: string; anchorPrice: string; anchorOptions?: AnchorOptions;
+}
 export interface Study {
   id: string;
   schema: 1;
@@ -7,7 +12,9 @@ export interface Study {
   method: string;
   created: number;
   updated: number;
-  source: 'synthetic' | 'manual' | 'local';
+  source: 'synthetic' | 'manual' | 'local' | 'market';
+  marketRecord?: MarketRecord;
+  marketWaiting?: Record<string,string>;
   datasetId: string | null;
   fields: Record<string, string>;
   forms: Record<string, Record<string, string>>;

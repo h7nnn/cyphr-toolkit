@@ -17,7 +17,7 @@ const basic = {
   define: { ...config.define, 'import.meta.env.PROD': 'false' },
 };
 const workerSources = {};
-for (const name of ['study', 'evidence', 'intelligence']) {
+for (const name of ['study', 'evidence', 'intelligence', 'live']) {
   const worker = await build({ ...basic, entryPoints: ['src/' + name + '.worker.ts'] });
   workerSources[name] = worker.outputFiles[0].text;
 }
@@ -37,11 +37,11 @@ const bundle = await build({
           return { contents: 'export const brandImage = ' + JSON.stringify(url), loader: 'js' };
         });
         builder.onLoad(
-          { filter: /(?:jobs|evidence-view|intelligence-view)\.ts$/ },
+          { filter: /(?:jobs|evidence-view|intelligence-view|live-view)\.ts$/ },
           async ({ path }) => {
             const original = await readFile(path, 'utf8');
             const contents = original.replace(
-              /new URL\('\.\/(study|evidence|intelligence)\.worker\.ts', import\.meta\.url\)/g,
+              /new URL\('\.\/(study|evidence|intelligence|live)\.worker\.ts', import\.meta\.url\)/g,
               (_, key) => 'cyphrStandaloneWorker(' + JSON.stringify(key) + ')',
             );
             if (original === contents) throw Error('Missing worker entry in ' + path);

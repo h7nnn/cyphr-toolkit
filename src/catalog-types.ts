@@ -146,6 +146,16 @@ export function display(value: DecimalJS): string {
   const places = value.isZero() || value.abs().gte('0.01') ? 2 : Math.max(2, -value.e + 2);
   return value.toFixed(places, Decimal.ROUND_HALF_EVEN);
 }
+/** In a market study two-decimal presentation can hide distinct FX quotes. Keep eight significant digits. */
+export function marketRows(result:CatalogResult) {
+  return result.rows.map((row,i)=>row.map((shown,j)=>{
+    const raw=result.rawRows[i]?.[j];
+    if(!raw || raw===shown || !/^[+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(raw) ||
+       !/^[+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(shown))return shown;
+    const value=new Decimal(raw);
+    return value.eq(shown)?shown:value.toSignificantDigits(8).toString();
+  }));
+}
 export function table(
   columns: string[],
   rows: Cell[][],

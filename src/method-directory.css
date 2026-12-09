@@ -1,6 +1,6 @@
 .method-directory,
 .dir-overview {
-  --dir-display: 'Archivo Black', var(--sans, Arial, sans-serif);
+  --dir-display: 'Bricolage Grotesque', var(--sans, Arial, sans-serif);
   --dir-link: var(--accent, #173caa);
   color: var(--ink, #1a201f);
 }
@@ -13,8 +13,8 @@
   border-bottom: 2px solid currentColor;
 }
 .dir-header h1 {
-  font: 400 clamp(3.3rem, 6.9vw, 7.6rem) / 0.99 var(--dir-display);
-  letter-spacing: -0.076em;
+  font: 760 clamp(3.3rem, 6.9vw, 7.6rem) / 0.99 var(--dir-display);
+  letter-spacing: -0.03em;
 }
 .dir-search label,
 .dir-rail h2,
@@ -144,7 +144,7 @@
 }
 .dir-section-heading h2,
 .dir-empty h2 {
-  font: 400 clamp(1.55rem, 2.65vw, 3.2rem) / 1.04 var(--dir-display);
+  font: 760 clamp(1.55rem, 2.65vw, 3.2rem) / 1.04 var(--dir-display);
   letter-spacing: -0.057em;
 }
 .dir-section-heading > span {
@@ -163,7 +163,7 @@
 }
 .dir-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1.16fr) minmax(0, 0.9fr) 1.15rem;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1.16fr) minmax(0, 0.9fr);
   align-items: start;
   gap: clamp(0.65rem, 1.4vw, 1.6rem);
   padding: 1rem 0.2rem 1rem 0;
@@ -209,11 +209,6 @@
   color: var(--muted);
   font: 400 0.68rem / 1.46 var(--mono);
 }
-.dir-open {
-  display: inline-flex;
-  justify-content: end;
-  color: var(--dir-link);
-}
 .dir-empty {
   border-top: 2px solid currentColor;
   padding-block: 1.25rem;
@@ -245,8 +240,8 @@
   border-bottom: 2px solid currentColor;
 }
 .dir-overview-heading h2 {
-  font: 400 clamp(2.35rem, 4.5vw, 5.4rem) / 1.04 var(--dir-display);
-  letter-spacing: -0.065em;
+  font: 760 clamp(2.35rem, 4.5vw, 5.4rem) / 1.04 var(--dir-display);
+  letter-spacing: -0.03em;
 }
 .dir-overview-heading a {
   display: inline-flex;
@@ -295,7 +290,7 @@
     gap: 1.45rem;
   }
   .dir-row {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 1.05rem;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     row-gap: 0.4rem;
   }
   .dir-row-name {
@@ -308,10 +303,6 @@
   .dir-origin {
     grid-column: 2;
     grid-row: 1 / 3;
-  }
-  .dir-open {
-    grid-column: 3;
-    grid-row: 1;
   }
   .dir-overview-list {
     grid-template-columns: minmax(0, 1fr);
@@ -369,7 +360,7 @@
 }
 @media (max-width: 490px) {
   .dir-row {
-    grid-template-columns: minmax(0, 1fr) 1.1rem;
+    grid-template-columns: minmax(0, 1fr);
     padding-block: 0.9rem;
     gap: 0.35rem 0.65rem;
   }
@@ -387,9 +378,6 @@
   .dir-origin small {
     display: inline;
     margin: 0 0.4rem 0 0;
-  }
-  .dir-open {
-    grid-column: 2;
   }
   .dir-overview-list a {
     grid-template-columns: minmax(0, 1fr) 1.4rem 1rem;
@@ -416,8 +404,7 @@
 }
 @media print {
   .dir-rail,
-  .dir-search,
-  .dir-open {
+  .dir-search {
     display: none;
   }
   .dir-header,
@@ -430,4 +417,9 @@
   .dir-ledger > li {
     break-inside: avoid;
   }
+}
+
+.dir-header h1 {
+  word-spacing: 0.035em;
+  line-height: 1.06;
 }

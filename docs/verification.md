@@ -2,7 +2,7 @@
 
 Run `npm run build && npm run test:e2e` to test a built application. Set `GRATICULE_URL` to exercise an existing production preview. The script uses system Chromium and isolated profiles. It writes screenshots, exports, and machine-readable observations to `proof/`.
 
-Chromium 156.0.8078.79. Captured 2026-12-01T15:56:36.821Z.
+Chromium 156.0.8078.79. Captured 2026-12-03T20:18:05.234Z.
 
 | Scenario | Result |
 |---|---|
@@ -28,10 +28,10 @@ Headless Chromium, cold 390 × 844 mobile viewport, DPR 2, 4× CPU slowdown, 150
 
 | Measurement | Observed | Target |
 |---|---:|---:|
-| Initial-route JavaScript, gzip level 9 | 90.4 KiB | ≤170 KB |
-| Largest contentful paint | 1764 ms | ≤2,500 ms |
-| Longest observed Event Timing interaction | 176 ms | ≤200 ms |
-| Cumulative layout shift | 0.0005 | ≤0.1 |
+| Initial-route JavaScript, gzip level 9 | 106.3 KiB | ≤170 KB |
+| Largest contentful paint | 2104 ms | ≤2,500 ms |
+| Longest observed Event Timing interaction | 112 ms | ≤200 ms |
+| Cumulative layout shift | 0.0006 | ≤0.1 |
 
 The interaction measurement covers the sampled controls. Event Timing reports events lasting at least 16 ms. Field percentiles require real-user observations.
 
@@ -39,7 +39,7 @@ The interaction measurement covers the sampled controls. Event Timing reports ev
 
 The normal Plate controls produced a 3840 × 2160 PNG, CSV, and versioned JSON. Chromium rendered 2 tagged PDF pages through the print stylesheet. The document text includes the selected angle, level, engine version, build identifier, and notice.
 
-The application installed 34 cached assets. A fresh workspace profile opened Evidence, Sourcebook, the study archive, and Plate with Chromium offline after the installation finished.
+The application installed 39 cached assets. A fresh workspace profile opened Evidence, Sourcebook, the study archive, and Plate with Chromium offline after the installation finished.
 
 ## Accessibility
 

@@ -295,7 +295,7 @@ export interface Bar {
 export interface Dataset {
   id: string;
   name: string;
-  source: 'synthetic' | 'local';
+  source: 'synthetic' | 'local' | 'market';
   symbol: string;
   timeframe: string;
   unit: string;
@@ -641,7 +641,7 @@ export async function validateDataset(input: unknown): Promise<Dataset> {
     if (typeof x[k] !== 'string' || !x[k]!.trim())
       throw new FieldError('dataset', 'Dataset lacks ' + k + '.');
   }
-  if (x.source !== 'synthetic' && x.source !== 'local')
+  if (x.source !== 'synthetic' && x.source !== 'local' && x.source !== 'market')
     throw new FieldError('dataset', 'Unknown data origin.');
   if (!isZone(x.timezone!)) throw new FieldError('dataset', 'Invalid data zone.');
   if (!Array.isArray(x.bars) || !x.bars.length)
