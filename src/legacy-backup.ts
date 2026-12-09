@@ -62,7 +62,7 @@ function safeText(value: unknown, allowList = false): string {
     .replace(/https?:\/\/[^\s)]+/gi, '[link removed]')
     .replace(labelSecret, '[redacted]')
     .replace(longSecret, '[redacted]')
-    .replace(/<[^>]*>/g, '')
+    .replace(/[<>]/g, '')
     .slice(0, 3000);
 }
 function epoch(value: unknown): number | null {

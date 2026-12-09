@@ -71,5 +71,5 @@ test('large precise inputs keep the genuine high-low span and escape imported qu
   const svg = intelligenceFigure(dataset, 2);
   assert.match(svg, /data-one-to-one="0\.0004"/);
   assert.match(svg, /&lt;s&gt; &amp; &quot;&#39;/);
-  assert.doesNotMatch(svg, /<s>|NaN|Infinity|<script/);
+  assert.doesNotMatch(svg, /<s>|NaN|Infinity|<script/i);
 });

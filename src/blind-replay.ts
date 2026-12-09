@@ -116,6 +116,9 @@ export async function readMarketReview(v: Record<string, unknown>) {
     throw Error('The observed outcome differs from its candles.');
   return { data, m, minutes: n, decision, outcome, target };
 }
+function secureUnit() {
+  return crypto.getRandomValues(new Uint32Array(1))[0] / 0x100000000;
+}
 export function openBlind(
   sheet: BlindSheet,
   m: Market,
@@ -132,8 +135,7 @@ export function openBlind(
       ? bars.length - 1
       : bars.findIndex((b) => ending(b, minutes) === endCutoff * 1000);
   const pool = Math.min(160, Math.max(1, bars.length - 34));
-  const random = () =>
-    Math.max(1, bars.length - 33 - (crypto.getRandomValues(new Uint32Array(1))[0] % pool));
+  const random = () => Math.max(1, bars.length - 33 - Math.floor(secureUnit() * pool));
   let start =
     startCutoff === undefined
       ? Math.min(bars.length - 4, random())
