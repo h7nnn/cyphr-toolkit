@@ -129,6 +129,33 @@ try {
   assert.match(await p.locator('#lt-chart figcaption').innerText(), /closed candles/);
   assert.ok(await p.locator('.lt-anchor-price').textContent());
   pass('Default route opens the live desk and computes 53 method records with its benchmark');
+  if (!actual) {
+    const sevenButton = (action) => p.locator('button[data-sv-act="' + action + '"]').first();
+    await sevenButton('prev').click();
+    assert.equal(await p.locator('#sv-status').textContent(), 'Replay');
+    await sevenButton('watch').click();
+    assert.equal(await p.locator('#sv-watch').count(), 0);
+    await sevenButton('dismiss').click();
+    await sevenButton('latest').click();
+    await sevenButton('watch').click();
+    await p.locator('#sv-watch input').fill('57000');
+    await p.locator('#sv-watch button').click();
+    assert.match(await p.locator('.sv-saved').innerText(), /57000/);
+    await sevenButton('unwatch-0').click();
+    assert.equal(await p.locator('.sv-saved').count(), 0);
+    await sevenButton('dismiss').click();
+    await change('sv-market','ETHUSD');
+    await ready(); await full();
+    assert.equal(await p.locator('#sv-pair').textContent(),'ETH/USD');
+    await sevenButton('tf-60').click();
+    await ready(); await full();
+    assert.equal(await p.locator('#lt-interval').inputValue(),'60');
+    await sevenButton('tf-15').click();
+    await ready(); await full();
+    await change('sv-market','XBTUSD');
+    await ready(); await full();
+    pass('Linked chart market and interval controls, replay status and Kraken watches');
+  }
   await anchorJourney(p,false,actual);
   if (actual) {
     for (const pair of ['XBTUSD', 'EURUSD']) {

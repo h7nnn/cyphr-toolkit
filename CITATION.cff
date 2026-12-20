@@ -6,8 +6,8 @@ authors:
   - family-names: Hassan
     given-names: Muhammad
     email: admin@cyphrlabs.net
-version: "2.0.1"
-date-released: "2026-12-01"
+version: "3.0.0"
+date-released: "2026-12-20"
 license: MIT
 url: "https://cyphrlabs.net"
 repository-code: "https://github.com/h7nnn/cyphr-toolkit"

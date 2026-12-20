@@ -29,7 +29,7 @@ export function liveLayout(m: Market, minutes: number) {
     })
     .join('');
   return `<div class="lt-desk">
-  <header class="lt-mast">
+  <div id="seven"></div><header class="lt-mast">
     <div class="lt-identity"><p id="lt-source"></p><h1 id="lt-instrument">${esc(instrumentName(m))}</h1><div class="lt-ident-line"><strong id="lt-symbol"></strong><span id="lt-frame"></span></div></div>
     <div class="lt-price-block"><p id="lt-price-label">Venue quote</p><strong id="lt-quote">Waiting</strong><p id="lt-quote-utc"></p></div>
   </header>
@@ -39,7 +39,7 @@ export function liveLayout(m: Market, minutes: number) {
     <button class="btn" type="button" id="lt-gold">Open gold</button>
     <div class="lt-connection"><span class="lt-state" role="status"><i aria-hidden="true"></i><b id="lt-status">Connecting</b></span><button class="btn" id="lt-pause" type="button"></button><button class="btn" id="lt-retry" type="button" hidden>Retry feed</button></div>
   </div>
-  <div class="lt-board"><div class="lt-price-plot"><div id="lt-chart"></div>
+  <div class="lt-board"><div class="lt-price-plot"><div id="lt-detail-chart"></div>
     <details class="lt-inspect" id="lt-inspect" hidden><summary>Inspect a candle</summary><div class="lt-inspect-body">
       <label for="lt-candle">Closed candle <output id="lt-candle-date"></output></label><input id="lt-candle" type="range" min="0" max="0" value="0" step="1">
       <dl id="lt-candle-values"></dl><button type="button" class="btn" id="lt-use-inspected">Choose this candle</button></div></details></div>
@@ -56,6 +56,6 @@ export function liveLayout(m: Market, minutes: number) {
   <div class="lt-blind-entry" id="lt-blind-entry" hidden><div><h2>Blind replay</h2><p>Mark a price level, then reveal one closed candle at a time.</p></div><button type="button" id="lt-blind-start" class="btn">Start a window</button></div>
   <details id="lt-anchor-history" class="lt-tool" hidden><summary>Anchor history</summary><p>Each automatic closing swing and the candle that confirmed it. Select a swing to inspect its candle.</p><div id="lt-history-rows" class="lt-table-scroll"></div></details>
   ${researchTools}
-  <details class="lt-guide"><summary>How to read the chart and scores</summary><ol><li><b>Read the closed candles.</b> Each mark covers the selected interval. The quote above can move before the next close.</li><li><b>Find the anchor.</b> Auto marks a closing swing after two later candles confirm it. Choose anchor lets you set a candle and price yourself. The blue 1×1 line uses a measured price change per observed candle.</li><li><b>Compare the two scores.</b> Rule and previous move count correct next-candle calls on the same eligible observations. Each timeframe calculates its own anchor.</li></ol></details>
+  <details class="lt-guide"><summary>How to read the chart and scores</summary><ol><li><b>Read the closed candles.</b> Each mark covers the selected interval. The quote above can move before the next close.</li><li><b>Find the anchor.</b> Auto marks a closing swing after two later candles confirm it. Choose anchor lets you set a candle and price yourself. The 1×1 line uses a measured price change per observed candle.</li><li><b>Compare the two scores.</b> Rule and previous move count correct next-candle calls on the same eligible observations. Each timeframe calculates its own anchor.</li></ol></details>
   <div id="lt-results"></div><dialog id="lt-method-dialog" aria-labelledby="lt-method-title"><header class="dialog-head"><h2 id="lt-method-title"></h2><button class="icon-btn" id="lt-method-close" aria-label="Close calculation">${icon('close')}</button></header><div id="lt-method-content"></div></dialog></div>`;
 }

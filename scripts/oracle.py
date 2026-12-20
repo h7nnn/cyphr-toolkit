@@ -96,10 +96,26 @@ def compute():
                     civil=(date(2026,10,2)+timedelta(days=144)).isoformat(),syntheticSession=session)
 
 
+def check_lesson():
+    """Independent closed-form reconstruction of the deliberately aligned BTC example."""
+    price = D(68644)
+    rotation = (price.sqrt() + D(180) / 180) ** 2
+    root_step = (price.sqrt() + 1) ** 2
+    fan = price + D('12.5') * 42
+    midpoint = (D(69694) + price) / 2
+    assert rotation == root_step == fan == midpoint == 69169
+    assert rotation - D('69162.5') == D('6.50')
+    assert fan + D('12.5') == D('69181.5')
+    assert (date(2026, 1, 5) + timedelta(days=7)) == date(2026, 1, 12)
+    assert (D('69085.20') * (1 + D('0.012') * D('0.65'))) == D('69624.06456')
+    print('Core Seven example verified independently at the cursor and one bar later.')
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write",action="store_true",help="deliberately update the checked-in acceptance vectors")
     args=parser.parse_args()
+    check_lesson()
     expected=compute()
     if args.write:
         FILE.write_text(json.dumps(expected,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")

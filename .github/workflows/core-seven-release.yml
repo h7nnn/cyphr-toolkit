@@ -1,0 +1,56 @@
+name: Publish Core Seven 3.0.0
+on:
+  push:
+    tags: ['v3.0.0']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run build && npm test && npm run test:oracle && npm run reference
+      - name: Capture the verified screens and package both editions
+        run: |
+          export CHROMIUM_PATH="$(command -v google-chrome)"
+          npm run test:seven
+          python3 scripts/verify-release.py
+          python3 scripts/package-seven.py
+          mkdir artifacts
+          cp release/*.zip release/*.html release/CYPHR-53-Methods.md CYPHR-Master-Prompt-v7.md START-HERE.md artifacts/
+          cd artifacts
+          sha256sum *.zip *.html *.md > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-seven
+          path: artifacts/
+          retention-days: 3
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: core-seven
+          path: artifacts
+      - name: Publish verified files for this tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" artifacts/* --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "CYPHR 3.0.0 · The Core Seven" \
+            --notes "Try the interactive BTC lesson at https://cyphrlabs.net/#/demo or open CYPHR-Preview.html offline. The full ZIP includes the source, installable site, two HTML editions, master prompt v7, 53 worked methods and twelve real captures. Kraken watches run while Live is visible. Optional on-device AI features depend on your browser. Research only. No trade execution."

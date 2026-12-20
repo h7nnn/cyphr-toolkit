@@ -213,7 +213,7 @@ test('legacy and directory routes resolve without origin collisions', () => {
   assert.equal(getMethod('box')?.id, 'fanbox');
   assert.equal(new Set(methods.map((x) => x.id)).size, methods.length);
   assert.equal(workspaceGroups.length, 6);
-  assert.equal(calculate('numerology').rows[0][0], 'Square of Nine');
+  assert.deepEqual(calculate('numerology').rows.map(row=>[row[0],row[3]]), [['Pythagorean','7'], ['Chaldean','9']]);
   assert.equal(defaultsFor('fan').price, '23450');
   assert.throws(() => calculate('unknown'), /Unknown study/);
 });

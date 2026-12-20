@@ -1,3 +1,4 @@
+import { symbols } from './symbols';
 import {
   type CatalogContext,
   type CatalogResult,
@@ -71,21 +72,25 @@ const desk: Entry[] = [
   ),
   define(
     'numerology',
-    'Retired method',
+    'Numerology',
     'Archive',
     house,
-    'This archived entry was retired.',
-    'Retired in the geometry workspace.',
-    [],
-    () =>
-      table(
-        ['Alternative', 'Research question'],
+    'Explore two traditional A–Z letter maps with Core Seven 07.',
+    'Add the mapped values, then sum digits until one digit, 11, 22 or 33.',
+    [{ key: 'name', label: 'Name or ticker', type: 'text', default: 'BTC' }],
+    (v) => {
+      if (v.name.length>64 || !/[A-Za-z]/.test(v.name))
+        throw new CatalogError('name', 'Enter a name with letters A–Z, up to 64 characters.');
+      const { py, ch } = symbols(v.name);
+      return table(
+        ['System', 'Total', 'Reduction', 'Root'],
         [
-          ['Square of Nine', 'What level follows a specified rotation?'],
-          ['Session counter', 'Which civil date or session follows an anchor?'],
+          ['Pythagorean', py.chain[0], py.chain.join(' → '), py.root],
+          ['Chaldean', ch.chain[0], ch.chain.join(' → '), ch.root],
         ],
-        ['This archived method was retired. Select a supported geometry instrument.'],
-      ),
+        ['Symbolic only. Excluded from market tests, confluence and price alerts.'],
+      );
+    },
     [],
   ),
 ];

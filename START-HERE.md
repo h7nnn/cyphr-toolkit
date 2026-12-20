@@ -1,39 +1,43 @@
-# CYPHR Atlas 2.4.0
+# CYPHR 3.0 · Start with one candle
 
-## Open or deploy
+[Open the example](https://cyphrlabs.net/#/demo) or open **CYPHR-Preview.html** in a current desktop browser. Keep its filename to start on the lesson. The chart is a synthetic BTC/USD exercise. No account or key is required.
 
-Open `release/CYPHR-GRATICULE.html` for the standalone toolkit, or upload `release/CYPHR-Atlas-2.4.0-DEPLOY.zip` directly to Cloudflare Pages. The same deployable site is unpacked in `dist/`. Use HTTPS for installation and offline caching. The local app fetches public Kraken and Deriv data while its market tab is visible and online.
+## One minute
 
-## Choose an anchor
+1. Look for **04 Square of 9**. The mint result is **69,169.00**. The pale tag is the closed price of **69,120.00**.
+2. Press **Explain**. Four tools line up. Vibration and Square of 9 use the same root shift, leaving three distinct calculations. The candle high was 69,162.50. The level missed the candle by **6.50**.
+3. Close the explanation. Press **5** for Gann Angles and advance one candle with the next button under the chart. The 1×1 now reads **69,181.50**.
+4. Press **4**. The root step stays at **69,169.00**. Only the fan needed another bar to move.
+5. The circular arrow under the chart restores the starting view. Press **/** or **Ask CYPHR** and enter “Show +90°”. The highlighted level becomes **68,906.25**.
 
-Select a market and interval. Auto updates Gann levels from completed candles. The close brief explains changes, and selecting a swing highlights the candles used to confirm it.
+## Pick a question
 
-Choose **Choose anchor** to use any loaded candle. Select its UTC opening time, price field and fan direction, then press **Use this anchor**. **Restore Auto** returns that market and timeframe to automatic selection. The automatic score and six-timeframe table retain the mechanical rule for comparison.
+| You want to… | Choose | One useful control |
+| --- | --- | --- |
+| Measure from an open | 01 Golden Node | Change the period and select U1 or L1. |
+| Rotate a price | 02 Vibration | Type a destination to solve for the signed angle. |
+| Count forward | 03 Reversal | Open Table to switch between six sets of dates. |
+| Inspect a root step | 04 Square of 9 | Drag the dial sideways or use the minus and plus buttons. |
+| Measure speed | 05 Gann Angles | Set price per bar and try 2×1. |
+| Divide a range | 06 Fan Box | Set two bounds and a section count. |
+| Compare symbols | 07 Numerology | Open Table → Compare names, paste one per line and export CSV. |
 
-Gold setup files contain the replay instructions and UTC times. Reopening a setup requests the available broker history. Kraken study and review files can carry their observed candles.
+Tap the sliders beside a tool name to edit. Blank hinted fields follow the chart. Select the value itself to inspect the arithmetic. Click any candle to rewind. Use the slider arrows for precise replay. Press **?** for the quick tour and **Esc** to leave a dialog or focus mode.
 
-## Work with the source
+## Study your market
 
-The project uses TypeScript, Vite and npm. The release was built with Node.js 24.22.3. From the folder containing `package.json`, run the following commands.
+**Live markets** opens the current desk. Choose a symbol and interval. The top price belongs to the selected completed candle. Scroll to the research area for live trade information, the full 53-method register, manual candle selection, historical tests and export controls. The top chart has its own replay. The research desk below retains its labelled market cutoff. The separate **Replay** page uses the attached study dataset. Check the name and cutoff on the page before comparing results.
 
-```sh
-npm ci
-npm run build
-npm test
-npm run test:oracle
-```
+* **Compare anchors** lets you inspect the last three confirmed swings and pin one in the chart. The research desk’s **Choose anchor** also accepts an arbitrary candle and field.
+* **Studies** beside Ask CYPHR combines chart tools. Enter a name to save the settings on this device. The top navigation’s **Studies** opens your broader research archive.
+* **Watch levels** is the bell on the live Kraken desk. It checks for a closed wick spanning a fixed price while this view is open, visible, unpaused and following the feed. Revisiting can recover only the bars still available. The bell has no background service.
+* **Camera** saves a 3840 × 2160 study plate for the example and Kraken observations. Gold uses its existing setup-only export. Keep the file for personal research and observe the data provider’s terms.
+* **Settings** holds the v7 master prompt, the older Atlas prompt, appearance options and import tools. Use the archive’s portable studies for backups. Browser storage belongs to the current origin and profile.
 
-`npm run dev` starts the development app. The Python arithmetic checks use Python 3. The browser suites use Chromium and support a `CHROMIUM_PATH` environment variable. Run `npm run test:live`, `npm run test:gold`, `npm run test:atlas` and `npm run test:e2e` to exercise the principal journeys. The live and gold suites use repeatable fixtures by default. Set `CYPHR_LIVE_NETWORK=1` to exercise the public venues.
+## Offline and privacy
 
-## Inside the archive
+**CYPHR-GRATICULE.html** contains the full app, fonts and workers. The hosted app can also open offline after its footer says **Available offline**. Live data needs a connection. A managed browser may block opening downloaded HTML. Use the hosted app or serve the self-contained file from a local web server in that case.
 
-- `src/` contains the UI, anchor engine, calculations, replay and export logic.
-- `public/` contains the logo, local fonts, licenses and hosting headers.
-- `scripts/` and `tests/` contain the build process, independent arithmetic checks, regression fixtures and browser journeys.
-- `docs/` contains the sourcebook, Gann research, feed conventions, migration notes and historical security review.
-- `proof/` contains verification records and research examples. `proof/edition-2.4/` contains the checks and examples for this release.
-- `adapters/` contains the host adapters and separately scoped Atelier migration materials.
-- `CYPHR-Atlas-Master-Prompt-v2.md` contains the research and design master prompt.
-- `SHA256SUMS.txt` lists SHA-256 checksums for the packaged files.
+Text commands run locally. Optional speech and screenshot features need compatible on-device browser models. No model is downloaded automatically. If the option is unavailable, type the question or use the manual fields. A screenshot cannot verify a market quote by itself.
 
-See [the application guide](README.md) and [the market conventions](docs/live-markets.md) for details.
+The lesson is deliberately constructed. A touch, a date or several equal measurements cannot establish a profitable trade. CYPHR never places orders.

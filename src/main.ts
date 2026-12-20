@@ -5,7 +5,9 @@ import './style.css';
 import './atlas.css';
 import { atlasDataset } from './atlas-dataset';
 import './method-directory.css';
+import './seven.css';
 import legacyExporter from '../public/atelier-bridge.js?raw';
+import corePrompt from '../CYPHR-Master-Prompt-v7.md?raw';
 import masterPrompt from '../CYPHR-Atlas-Master-Prompt-v2.md?raw';
 import { Decimal, FieldError, positive } from './core';
 import { getMethod, resolveLegacy } from './catalog';
@@ -65,7 +67,8 @@ type Screen =
   | 'evidence'
   | 'plate'
   | 'sourcebook'
-  | 'retired';
+  | 'retired'
+  | 'demo';
 const screens: Screen[] = [
   'live',
   'intelligence',
@@ -77,6 +80,7 @@ const screens: Screen[] = [
   'overview',
 ];
 const names: Record<string, string> = {
+  demo: 'Core Seven',
   live: 'Live',
   intelligence: 'Replay',
   methods: 'Methods',
@@ -95,7 +99,7 @@ const app = document.querySelector<HTMLElement>('#app')!,
   modal = document.querySelector<HTMLDialogElement>('#overlay')!;
 let study = newStudy(),
   data: Dataset | undefined,
-  prefs: Prefs = { theme: 'light' },
+  prefs: Prefs = { theme: 'dark' },
   studies: Study[] = [],
   watch: Watch[] = [],
   history: LegacyImport['history'] = [];
@@ -135,7 +139,7 @@ function storageError(e: unknown) {
   if (el) el.textContent = storageIssue;
 }
 function setTheme() {
-  document.documentElement.dataset.theme = prefs.theme ?? 'light';
+  document.documentElement.dataset.theme = prefs.theme ?? 'dark';
 }
 function remember() {
   study.updated = Date.now();
@@ -231,7 +235,7 @@ function cleanView() {
   dispose = undefined;
 }
 function shell() {
-  return `<header class="masthead"><div class="mast-inner"><a href="#/live" data-screen="live" class="brand" aria-label="CYPHR Graticule, live market tape">${mark(32)}<span>CYPHR<span class="brand-sub">GRATICULE</span></span></a><div class="mast-actions"><button class="search-btn" data-action="palette" aria-label="Search methods and commands">${icon('search', 16)}<span>Search</span><kbd>${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'} K</kbd></button><button class="icon-btn settings" data-action="settings" aria-label="Workspace settings">${icon('settings', 18)}</button></div><button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="main-navigation">Menu</button>${nav()}</div></header><main tabindex="-1" id="main" data-page="${screen}"></main><footer class="app-footer"><span><i class="online-dot"></i><span id="local-status">${esc(storageIssue || offlineState)}</span></span><span>CYPHR GRATICULE / Research edition 2.4</span></footer>`;
+  return `<header class="masthead"><div class="mast-inner"><a href="#/live" data-screen="live" class="brand" aria-label="CYPHR Graticule, live market tape">${mark(32)}<span>CYPHR<span class="brand-sub">CORE SEVEN</span></span></a><div class="mast-actions"><button class="search-btn" data-action="palette" aria-label="Search methods and commands">${icon('search', 16)}<span>Search</span><kbd>${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'} K</kbd></button><button class="icon-btn settings" data-action="settings" aria-label="Workspace settings">${icon('settings', 18)}</button></div><button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="main-navigation">Menu</button>${nav()}</div></header><main tabindex="-1" id="main" data-page="${screen}"></main><footer class="app-footer"><span><i class="online-dot"></i><span id="local-status">${esc(storageIssue || offlineState)}</span></span><span>CYPHR GRATICULE / 3.0 · Decision support only.</span></footer>`;
 }
 async function render() {
   const turn = ++viewSerial;
@@ -244,7 +248,10 @@ async function render() {
         ? 'Square of Nine'
         : getMethod(study.method)?.name
       : (names[screen] ?? 'Archive')) + ' · CYPHR GRATICULE';
-  if (screen === 'live') {
+  if (screen === 'demo') {
+    const m = await import('./live-view');
+    if (turn === viewSerial) dispose=m.mountExample(main,toast,location.hash);
+  } else if (screen === 'live') {
     const m = await import('./live-view');
     if (turn === viewSerial) dispose = m.mountLive(main, (sheet,market,minutes,id,replay) => openMarketStudy(sheet,market,minutes,id,replay?'intelligence':'workspace'), toast, selection => {liveSelection=selection;});
   } else if (screen === 'intelligence') {
@@ -332,7 +339,8 @@ function chooseMethod(id: string, fields?: Record<string, string>, write = true)
     return;
   }
   if (id === 'numerology') {
-    goto('retired', write);
+    if (write) window.history.pushState({},'', '#/numerology');
+    goto('demo',false);
     return;
   }
   const dest = getMethod(id)?.id ?? resolveLegacy(id, 'panel');
@@ -390,6 +398,7 @@ function followURL() {
     window.history.replaceState({}, '', routeHash('live'));
     goto('live', false); return;
   }
+  if (part === 'demo') { goto('demo',false); return; }
   if (part === 'retired') { goto('retired', false); return; }
   if (part === 'workspace' && id && id !== study.method) {
     if (chooseMethod(id, undefined, false) === false) {
@@ -486,7 +495,7 @@ function preferences() {
   showDialog(
     'settings',
     'Workspace settings',
-    `<label class="stack-field">Workspace appearance<select id="pref-theme">${options.map((x) => `<option value="${x}" ${prefs.theme === x ? 'selected' : ''}>${x === 'contrast' ? 'High contrast' : x[0].toUpperCase() + x.slice(1)}</option>`).join('')}</select></label><dl class="pairs"><dt>Storage</dt><dd>On this device · IndexedDB</dd><dt>Feed</dt><dd>Kraken spot for crypto and FX · Deriv OTC for gold</dd><dt>Build</dt><dd>${build}</dd></dl><div class="actions">${button('import', 'Import local file', 'upload')}${button('legacy-backup', 'Legacy backup', 'download')}${button('master-prompt', 'Research and design master prompt', 'download')}</div><details><summary>Move records from Atelier</summary><p class="muted">Download the local exporter, review it, then run it on the original Atelier origin. Import the resulting redacted JSON here.</p><button class="btn" data-action="export-bridge">Download local exporter</button></details>`,
+    `<label class="stack-field">Workspace appearance<select id="pref-theme">${options.map((x) => `<option value="${x}" ${prefs.theme === x ? 'selected' : ''}>${x === 'contrast' ? 'High contrast' : x[0].toUpperCase() + x.slice(1)}</option>`).join('')}</select></label><dl class="pairs"><dt>Storage</dt><dd>On this device · IndexedDB</dd><dt>Feed</dt><dd>Kraken spot for crypto and FX · Deriv OTC for gold</dd><dt>Build</dt><dd>${build}</dd></dl><div class="actions">${button('import', 'Import local file', 'upload')}${button('legacy-backup', 'Legacy backup', 'download')}${button('core-prompt', 'Core Seven master prompt v7', 'download')}${button('master-prompt', 'Atlas research prompt v2', 'download')}</div><details><summary>Move records from Atelier</summary><p class="muted">Download the local exporter, review it, then run it on the original Atelier origin. Import the resulting redacted JSON here.</p><button class="btn" data-action="export-bridge">Download local exporter</button></details>`,
   );
 }
 function conventions() {
@@ -745,6 +754,9 @@ async function onAction(act: string, el: HTMLElement) {
       return;
     case 'export-bridge':
       download('atelier-bridge.js', legacyExporter, 'text/javascript;charset=utf-8');
+      return;
+    case 'core-prompt':
+      download('CYPHR-Master-Prompt-v7.md', corePrompt, 'text/markdown;charset=utf-8');
       return;
     case 'master-prompt':
       download('CYPHR-Atlas-Master-Prompt-v2.md', masterPrompt, 'text/markdown;charset=utf-8');
@@ -1062,7 +1074,7 @@ document.addEventListener('submit', (e) => {
   void submit().catch((err) => showError(err, modal.open ? modal : document));
 });
 document.addEventListener('keydown', (e) => {
-  if(document.querySelector('.export-dialog[open],dialog.lt-blind[open]'))return;
+  if(document.querySelector('.sv-dialog[open],.export-dialog[open],dialog.lt-blind[open]'))return;
   const band = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-band]') : null;
   if (band?.dataset.band && (e.key === 'Enter' || e.key === ' ')) {
     e.preventDefault();
@@ -1138,6 +1150,8 @@ async function boot() {
     data = undefined;
     result = snapshot(study);
   }
+  if (!location.hash && location.pathname.endsWith('/CYPHR-Preview.html'))
+    window.history.replaceState({}, '', '#/demo');
   followURL();
   ready = true;
   if (queuedPalette) showDialog('palette', 'Search the desk', palette());
