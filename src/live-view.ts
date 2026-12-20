@@ -1,4 +1,10 @@
 import './live.css';
+import {mountSeven} from './seven-view';
+import {ids} from './seven';
+export function mountExample(root:HTMLElement,notice:(message:string)=>void,hash:string){
+  const tool=ids.indexOf(hash.split('/').at(-1)!);
+  return mountSeven(root,notice,true,tool<0?3:tool).dispose;
+}
 import { goldSetupCard, liveCard } from './live-card';
 import { previewCard } from './export-card';
 import { download, esc, icon, table } from './html';
@@ -223,6 +229,7 @@ export function mountLive(
   root.innerHTML = liveLayout(m, minutes);
   const byId = <T extends HTMLElement = HTMLElement>(id: string) =>
     root.querySelector<T>('#' + id)!;
+  const seven=mountSeven(byId('seven'),notice);
   function remember() {
     try {
       localStorage.setItem(optionsKey, JSON.stringify({ pair: m.pair, minutes, paused }));
@@ -255,6 +262,7 @@ export function mountLive(
                         : 'Delayed candles'
                       : 'Candles current';
     status('lt-status', state);
+    seven.showStatus(state);
     byId('lt-status').parentElement!.dataset.fresh = String(state === 'Candles current');
     status('lt-pause', paused ? 'Resume feed' : 'Pause feed');
     byId('lt-pause').setAttribute('aria-pressed', String(paused));
@@ -358,6 +366,7 @@ export function mountLive(
   }
   function paint(next: MarketSheet) {
     sheet = next;
+    seven.update({bars:next.data.bars,market:m,minutes,options:next.report.options,historical:!!pinned},m,minutes);
     onSelection(m.venue === 'Kraken' ? { sheet: next, market: m, minutes } : undefined);
     root.dispatchEvent(new CustomEvent('atlas-report-ready', { bubbles: true }));
     const panel = byId('lt-results');
@@ -476,7 +485,7 @@ export function mountLive(
           '</dd></div>',
       )
       .join('');
-    byId('lt-chart').innerHTML = tapeChart(
+    byId('lt-detail-chart').innerHTML = tapeChart(
       sheet,
       m,
       compact.matches,
@@ -1179,6 +1188,7 @@ export function mountLive(
     benchmark = undefined;
     trade = undefined;
     sheet = undefined;
+    seven.update(undefined,m,minutes);
     fromNetwork = false;
     issue = '';
     computeIssue = '';
@@ -1254,7 +1264,7 @@ export function mountLive(
     byId<HTMLDialogElement>('lt-method-dialog').close();
     byId('lt-method-content').replaceChildren();
     drawFrames();
-    byId('lt-chart').innerHTML = emptyChart(m);
+    byId('lt-detail-chart').innerHTML = emptyChart(m);
     byId('lt-results').replaceChildren();
     void cached(series);
     resume();
@@ -1717,6 +1727,7 @@ export function mountLive(
   reset();
   return () => {
     onSelection(undefined);
+    seven.dispose();
     closed = true;
     window.clearTimeout(calculationTimer);
     series++;

@@ -1,6 +1,6 @@
 {
   "name": "cyphr-graticule",
-  "version": "2.4.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,9 @@
     "test:oracle": "python3 scripts/oracle.py",
     "test:atlas": "node scripts/atlas-browser.mjs",
     "test:live": "node scripts/live-browser.mjs",
-    "test:gold": "node scripts/gold-browser.mjs"
+    "test:gold": "node scripts/gold-browser.mjs",
+    "test:seven": "node scripts/seven-browser.mjs",
+    "reference": "node --import tsx scripts/seven-reference.mjs"
   },
   "dependencies": {
     "decimal.js": "10.6.0"

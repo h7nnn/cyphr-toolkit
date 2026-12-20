@@ -10,6 +10,8 @@ function inputs(dir: string): string[] {
 const hash = createHash('sha256');
 for (const name of [
   'index.html',
+  'CYPHR-Master-Prompt-v7.md',
+  'CYPHR-Atlas-Master-Prompt-v2.md',
   'package-lock.json',
   'vite.config.ts',
   'scripts/offline.mjs',

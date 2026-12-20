@@ -103,4 +103,5 @@ html = html
 await mkdir('release', { recursive: true });
 html = protectHTML(html, browserPolicy(jsHash));
 await writeFile(output, html);
+await writeFile(resolve('release/CYPHR-Preview.html'), html);
 console.log('Standalone application', Buffer.byteLength(html), 'bytes');

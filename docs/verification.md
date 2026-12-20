@@ -2,7 +2,7 @@
 
 Run `npm run build && npm run test:e2e` to test a built application. Set `GRATICULE_URL` to exercise an existing production preview. The script uses system Chromium and isolated profiles. It writes screenshots, exports, and machine-readable observations to `proof/`.
 
-Chromium 156.0.8078.79. Captured 2026-12-03T20:18:05.234Z.
+Chromium 156.0.8078.79. Captured 2026-12-20T17:15:52.875Z.
 
 | Scenario | Result |
 |---|---|
@@ -28,10 +28,10 @@ Headless Chromium, cold 390 × 844 mobile viewport, DPR 2, 4× CPU slowdown, 150
 
 | Measurement | Observed | Target |
 |---|---:|---:|
-| Initial-route JavaScript, gzip level 9 | 106.3 KiB | ≤170 KB |
-| Largest contentful paint | 2104 ms | ≤2,500 ms |
-| Longest observed Event Timing interaction | 112 ms | ≤200 ms |
-| Cumulative layout shift | 0.0006 | ≤0.1 |
+| Initial-route JavaScript, gzip level 9 | 112.8 KiB | ≤170 KB |
+| Largest contentful paint | 1780 ms | ≤2,500 ms |
+| Longest observed Event Timing interaction | 80 ms | ≤200 ms |
+| Cumulative layout shift | 0.0007 | ≤0.1 |
 
 The interaction measurement covers the sampled controls. Event Timing reports events lasting at least 16 ms. Field percentiles require real-user observations.
 
@@ -56,11 +56,11 @@ Computed sRGB contrast ratios include the active hover filter and disabled opaci
 
 | Rendered pair | Ratio |
 |---|---:|
-| Primary text on desk | 14.84∶1 |
-| Secondary readout label | 6.65∶1 |
-| Primary action hover | 8.7∶1 |
+| Primary text on desk | 16.64∶1 |
+| Secondary readout label | 8.06∶1 |
+| Primary action hover | 16.28∶1 |
 | Focus on paper | 7.13∶1 |
-| Interactive input boundary | 3.51∶1 |
+| Interactive input boundary | 3.27∶1 |
 | High contrast secondary text | 15.41∶1 |
 | Light theme action | 8.68∶1 |
 | Disabled local replay with no dataset | 2.97∶1 |

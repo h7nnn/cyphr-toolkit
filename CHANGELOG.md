@@ -5,6 +5,17 @@ All notable changes to CYPHR Graticule (`cyphr-toolkit`) will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2026-12-20
+
+### Added
+- A chart with seven linked instruments, per-candle replay, manual inputs, pin comparisons, exact calculation traces and editable saved combinations.
+- A reproducible synthetic 4H lesson, 4K study plates, local chart commands, optional on-device speech and image reading, and in-page Kraken level watches.
+- Master prompt v7, a quick tour, a worked reference generator for all 53 market studies and new unit, independent arithmetic and browser checks.
+
+### Changed
+- Restored the Atelier Numerology tool, including two letter maps, batch comparisons and CSV. Symbolic results never enter the market register or evidence tests. Archived private names remain redacted.
+- Updated the default dark appearance with the existing wireframe emblem and mint controls. The full Atlas research screens, legacy links, prior evidence records and setup-only gold exports remain accessible.
+
 ## [2.4.0] - 2026-12-09
 
 ### Added

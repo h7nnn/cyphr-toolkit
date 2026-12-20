@@ -684,7 +684,7 @@ try {
         {
           home: 'Study archive',
           instructions: 'Sourcebook',
-          numerology: 'Retired method',
+          numerology: 'Numerology',
           rotation: 'Square of Nine',
           fan: 'Angle fan',
         }[spec?.id] ?? spec?.name;

@@ -1,5 +1,13 @@
 # CYPHR Graticule
-## Gann Research Atlas · Edition 2.4.0
+## Core Seven · Edition 3.0.0
+
+[Live chart](https://cyphrlabs.net/) · [Interactive BTC lesson](https://cyphrlabs.net/#/demo) · [Quick start](START-HERE.md) · [Calculation and design guide](docs/core-seven.md) · [Master build prompt v7](CYPHR-Master-Prompt-v7.md)
+
+Seven instruments share one candle chart. Use **1–7** to move from Golden Node through Numerology, **/** to ask for a drawing and **?** for the quick tour. Rewind the chart to see what was known at each close. Inspect a calculation with **Explain**. **Table** and the dial reveal the full set of values. Use the bell to watch Kraken levels while the current Live desk is visible. Optional on-device language, speech and image features depend on the browser. Every measurement is also available through direct controls.
+
+Try the lesson. Start with **04 Square of 9**. Four tools meet at 69,169.00, but two use the same formula. The high missed that level by 6.50. Press **5** and advance one bar to see just the fan move to 69,181.50. These are synthetic teaching bars.
+
+The research desk remains available below the chart. Its independent report displays its own market cutoff. Use **Studies** next to Ask CYPHR to combine chart tools. The navigation bar’s **Studies** opens the broader research archive.
 
 The Live desk opens in Auto. **Choose anchor** selects any loaded, completed candle, its OHLC field and the direction of the fan. **Restore Auto** hands that timeframe back to the closing-swing rule. The close brief, anchor history, time and price calendar, scale comparison, price-zone map and blind replay are available on the same desk.
 
@@ -31,11 +39,11 @@ For a site still running Atelier 18.2, the original rules and notification servi
 
 ## Read a tape
 
-1. Open **Intelligence**. The first study contains 64 simulated weekday bars beginning at 23,450 points. Its date, source, quote unit and observation count are visible. These bars are a seeded teaching dataset.
+1. Open **Replay**. The first study contains 64 simulated weekday bars beginning at 23,450 points. Its date, source, quote unit and observation count are visible. These bars are a seeded teaching dataset.
 2. Move **Replay cursor** or use its previous and next buttons. Open a row in **Observation ledger** for the arithmetic, input observations, timing and historical reference. The fan uses the displayed range divided by elapsed observed bars. Its angle on a screen depends on both axis scales.
 3. Use **Save a ... study through this bar** inside an available finding. The app saves a new study whose embedded dataset physically ends at the selected bar. Return to **Studies** to reopen the original tape. **Download research prompt** exports a Markdown dossier for the selected cutoff.
 4. Open **Methods** to find an instrument by a term such as *three point*, *volume*, *anniversary* or an Atelier label. A family filter and search can be used together. The index preserves its filter in the URL. Every method has inputs, an inspectable result and a source record.
-5. Choose **Import data** to supply a CSV with `timestamp,open,high,low,close` and optional `volume`. Review timezone, symbol, quote unit, timeframe, adjustment status and the normalization report. Open **Intelligence** on the imported study.
+5. Choose **Import data** to supply a CSV with `timestamp,open,high,low,close` and optional `volume`. Review timezone, symbol, quote unit, timeframe, adjustment status and the normalization report. Open **Replay** on the imported study.
 
 ## Reproduce a construction
 
@@ -63,6 +71,10 @@ npm run test:oracle
 npm test
 npm run test:e2e
 npm run test:atlas
+npm run test:live
+npm run test:gold
+npm run test:seven
+npm run reference
 node scripts/atlas-performance.mjs
 node scripts/demo.mjs
 ```
@@ -73,7 +85,7 @@ The production build writes installable assets to `dist/` and the self-contained
 
 ## Research records
 
-[Research and design master prompt](CYPHR-Atlas-Master-Prompt-v2.md) · [Primary-source reading notes](docs/atlas-research.md) · [Chart and retest conventions](docs/research-price.md) · [Tape and seasonality studies](docs/research-tape.md) · [Evidence protocol](docs/evidence.md) · [Original module parity](docs/catalog-parity.md) · [Migration guide](docs/migration.md) · [Fonts and drawings](docs/assets.md) · [Release verification and mobile measurements](docs/atlas-validation.md) · [Browser verification](docs/verification.md) · [Atlas interaction checks](proof/atlas-verification.json)
+[Research and design master prompt](CYPHR-Atlas-Master-Prompt-v2.md) · [Primary-source reading notes](docs/atlas-research.md) · [Chart and retest conventions](docs/research-price.md) · [Tape and seasonality studies](docs/research-tape.md) · [Evidence protocol](docs/evidence.md) · [Original module parity](docs/catalog-parity.md) · [Migration guide](docs/migration.md) · [Fonts and drawings](docs/assets.md) · [Release verification and mobile measurements](docs/atlas-validation.md) · [Browser verification](docs/verification.md)
 
 Historical sources support different levels of attribution. The Sourcebook marks printed charts, accessible edition text, compiled lessons, contents-only references and unresolved variants. The bundled comparisons describe their own inputs and study windows. Browser acceptance covers the tested Chromium build. Exchange holiday calendars, licensed live prices and field performance require separate data or measurement.
 
