@@ -65,7 +65,7 @@ function mostUsed() {
     .join('')}</nav>`;
 }
 function heading() {
-  return `<div class="atlas-rubric"><span><i aria-hidden="true"></i> Price &amp; time research atlas</span><span>CYPHR Labs / Graticule</span></div>`;
+  return `<div class="atlas-rubric"><span><i aria-hidden="true"></i> Price &amp; time research atlas</span><span>CYPHR / Meridian</span></div>`;
 }
 export function mountIntelligence(
   root: HTMLElement,
@@ -185,9 +185,12 @@ export function mountIntelligence(
     compute();
   }
   function onInput() {
+    // A previous worker reply may paint its own index before the next frame.
+    // Capture the newest user selection while the input event still owns it.
+    const selected = Number(slider.value) - 1;
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(() => {
-      if (live) setCursor(Number(slider.value) - 1);
+      if (live) setCursor(selected);
     });
   }
   function onClick(e: Event) {

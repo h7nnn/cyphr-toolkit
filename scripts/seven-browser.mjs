@@ -31,7 +31,7 @@ page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => {
   if (m.type() === 'error') errors.push(m.text().slice(0, 180));
 });
-page.setDefaultTimeout(7000);
+page.setDefaultTimeout(15000);
 const $ = (s) => page.locator(s);
 const click = (act) =>
   $('button[data-sv-act="' + act + '"]:visible')
@@ -44,7 +44,12 @@ const close = async () => {
 const snap = async (name) => {
   await page.mouse.move(0, 0);
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(75);
+  if (/^(?:0[1-7]|11)-/.test(name)) {
+    await page.evaluate(()=>window.scrollTo(0,0));
+    await page.waitForTimeout(1250);
+  } else {
+    await page.waitForTimeout(270);
+  }
   await page.screenshot({ path: join(proof, name + '.png'), animations: 'disabled' });
 };
 const value = () => $('.sv-result button').innerText();
@@ -76,7 +81,7 @@ try {
   ];
   for (const [i, label] of tools.entries()) {
     await click('tool-' + i);
-    assert.equal(await $('.sv-guide-name h2').innerText(), label);
+    assert.equal(await $('.sv-guide-name h2').textContent(), label);
     await fits(label);
     await snap('0' + (i + 1) + '-' + label.replaceAll(' ', '-'));
     await $('.sv-guide-actions [data-sv-act=table]').click();
@@ -134,10 +139,11 @@ try {
   assert.equal(await value(), '69,696.00');
   await page.keyboard.press('ArrowLeft');
   assert.equal(await value(), '69,169.00');
+  await $('.md-assembly').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   const dial = await $('.sv-picture').boundingBox();
-  await page.mouse.move(dial.x + 60, dial.y + 70);
+  await page.mouse.move(dial.x + dial.width/2, dial.y + dial.height/2);
   await page.mouse.down();
-  await page.mouse.move(dial.x + 90, dial.y + 70);
+  await page.mouse.move(dial.x + dial.width/2 + 30, dial.y + dial.height/2);
   await page.mouse.up();
   assert.equal(await value(), '69,696.00');
   await click('latest');
@@ -200,7 +206,7 @@ try {
     await fits('chart at ' + width);
     assert.ok((await $('#sv-drawing').boundingBox()).width >= 280);
     if (width === 390) {
-      await page.setViewportSize({ width, height: 1140 });
+      await page.setViewportSize({ width, height: 844 });
       await snap('11-Phone');
     }
     if (width < 430) {

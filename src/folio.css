@@ -1,0 +1,517 @@
+/* The research desk uses a quieter version of the chart's scale. Keep the paper
+   palette in print and in SVGs exported without the application stylesheet. */
+@media screen {
+  html body main[data-page]:not(:has(.sv)) {
+    --paper: var(--desk);
+    --inset: var(--deeper);
+    --p-ink: var(--ink);
+    --p-muted: var(--muted);
+    --p-rule: var(--rule);
+    --print: var(--accent);
+    --folio-title: clamp(38px, 5.3vw, 106px);
+    --folio-section: clamp(24px, 2.35vw, 42px);
+  }
+
+  html
+    body
+    main[data-page]:not(:has(.sv))
+    :is(.page-title, .page-head, .ev-header, .dir-header, .sb-heading, .cover-type, .empty-intel)
+    h1,
+  html body main[data-page]:not(:has(.sv)) > h1,
+  html body main .lt-desk .lt-mast .lt-identity #lt-instrument {
+    font: 300 var(--folio-title, clamp(38px, 5.3vw, 106px)) / 1.06 var(--headline);
+    text-transform: none;
+    letter-spacing: -0.048em;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  main[data-page] .dir-header {
+    --folio-title: clamp(42px, 7.8vw, 161px);
+    border-width: 1px;
+  }
+
+  main[data-page] .cover-type > div:first-child {
+    container-type: inline-size;
+    width: 100%;
+    min-width: 0;
+    --folio-title: min(18cqi, 114px);
+  }
+
+  main[data-page]
+    :is(
+      .section-head,
+      .folio-title,
+      .dir-section-heading,
+      .ev-paper,
+      .ev-window,
+      .paper-title,
+      .generic-form,
+      .sb-paper,
+      .plate-name
+    )
+    h2,
+  main[data-page] .lt-desk :is(.lt-section-head, .lt-brief, .lt-blind-entry, .lt-guide) h2 {
+    font: 300 var(--folio-section, clamp(24px, 2.35vw, 42px)) / 1.12 var(--headline);
+    letter-spacing: -0.038em;
+    text-transform: none;
+  }
+
+  main[data-page]
+    :is(.atlas-rubric, .page-kicker, .field-label, .control-label.cap, .dir-search label, .sb-register),
+  main[data-page] .ev .ev-header .ev-kicker,
+  main .lt-desk :is(.md-research span, .lt-summary h2, #lt-source, #lt-price-label) {
+    letter-spacing: 0.035em;
+  }
+
+  main[data-page]
+    :is(
+      .readout output,
+      .mobile-reading strong,
+      #atlas-close,
+      .ev-value,
+      .ev-tally > strong,
+      .plate-reading strong
+    ),
+  main .lt-desk #lt-quote,
+  main .lt-desk #lt-summary-price,
+  main .lt-desk .lt-board:not(:has(.lt-inspect[open])) #lt-summary-price {
+    font-family: var(--headline);
+    font-weight: 300;
+    letter-spacing: -0.036em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  main[data-page]
+    :is(.readout output, .mobile-reading strong, #atlas-close, .ev-value, .plate-reading strong) {
+    color: var(--accent);
+  }
+
+  /* A visible index in the gutter locates the row under keyboard or mouse. */
+  main .dir-ledger .dir-row {
+    transition: background-color 0.16s;
+  }
+  main .dir-ledger .dir-row::before {
+    color: var(--muted);
+    transition: transform 0.2s ease-out;
+  }
+  main .dir-ledger .dir-row:is(:hover, :focus-within)::before {
+    color: var(--accent);
+    transform: translateX(5px);
+  }
+  main .dir-ledger .dir-row:is(:hover, :focus-within) h3 {
+    color: var(--accent);
+  }
+  main .dir-family-btn[aria-pressed='true'] {
+    color: var(--accent);
+    background: var(--panel);
+    box-shadow: inset 2px 0 var(--accent);
+    padding-left: 0.8rem;
+  }
+  main .dir-ledger :is(.dir-question, .dir-origin) {
+    color: var(--muted);
+  }
+  main .dir-ledger .dir-row h3 {
+    font: 500 clamp(17px, 1.35vw, 25px) / 1.2 var(--sans);
+  }
+
+  /* A consistent dark field for the OHLC replay, including in light mode. */
+  main[data-page] .atlas-plate {
+    background: #030505;
+    color: #f2f5f3;
+    border: 1px solid #29302e;
+  }
+  main .atlas-plate .blue-title span:last-child {
+    color: #62ffd4;
+  }
+  main .atlas-plate .bar-transport {
+    border-color: #29302e;
+    color: #f2f5f3;
+  }
+  main .atlas-plate .bar-heading output,
+  main .atlas-plate .chart-caption {
+    color: #b9c2c0;
+  }
+  main .atlas-plate .bar-rail button {
+    border-color: #778380;
+  }
+  main .atlas-plate .bar-rail :focus-visible {
+    outline-color: #62ffd4;
+  }
+  main .atlas-plate .bar-rail input::-webkit-slider-runnable-track {
+    background: #778380;
+  }
+  main .atlas-plate .bar-rail input::-moz-range-track {
+    background: #778380;
+  }
+  main .atlas-plate .bar-rail input::-webkit-slider-thumb {
+    background: #62ffd4;
+  }
+  main .atlas-plate .bar-rail input::-moz-range-thumb {
+    background: #62ffd4;
+  }
+
+  /* Study drawings use the same engraving weights across all methods. */
+  main .view-switch,
+  main .view-switch button + button {
+    border-color: var(--edge);
+  }
+  main .view-switch button {
+    min-height: 32px;
+  }
+  main .view-switch button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--desk);
+  }
+  main[data-page] .plate-reading {
+    border-left: 2px solid var(--accent);
+    background: var(--panel);
+  }
+  main .plate-reading small {
+    color: var(--muted);
+  }
+  main .plate-name {
+    --folio-section: clamp(29px, 3.75vw, 74px);
+  }
+  main .instrument-figure {
+    --plot-base: var(--desk);
+    --plot-ink: var(--ink);
+    --plot-muted: var(--muted);
+    --plot-rule: var(--edge);
+    --plot-signal: var(--accent);
+    --plot-reference: var(--muted);
+  }
+  main .atlas-method-sheet text[font-family] {
+    font-family: var(--headline);
+    font-weight: 500;
+    letter-spacing: -0.028em;
+  }
+  main .result-ledger:has([data-plot='period-range-chart']) tbody :is(th, td):nth-child(-n + 2) {
+    white-space: nowrap;
+  }
+  /* The original dial and ledger SVGs use literal print inks. Preserve their
+     source values for export while adapting the individual faces on screen. */
+  main .instrument-figure:not(.atlas-method-sheet) {
+    --facet: color-mix(in srgb, var(--ink) 8%, var(--desk));
+    --shade: color-mix(in srgb, var(--ink) 17%, var(--desk));
+    --cut: color-mix(in srgb, var(--ink) 38%, var(--desk));
+  }
+  main .instrument-figure [stroke^='#'] {
+    stroke: var(--plot-rule);
+  }
+  main .instrument-figure [stroke='#F1EDE1' i] {
+    stroke: var(--plot-base);
+  }
+  main .instrument-figure :is([stroke='#A53B20' i], [stroke='#3F4A3F' i]) {
+    stroke: var(--plot-signal);
+  }
+  main .instrument-figure :is([stroke='#F5F0DF' i], [stroke='#F3EDDB' i]) {
+    stroke: var(--facet);
+  }
+  main .instrument-figure :is([stroke='#E9E5D3' i], [stroke='#E8E4D1' i]) {
+    stroke: var(--shade);
+  }
+  main
+    .instrument-figure
+    :is(
+      [stroke='#FFFDF2' i],
+      [stroke='#FFFFF1' i],
+      [stroke='#30382F' i],
+      [stroke='#28332C' i],
+      [stroke='#495546' i],
+      [stroke='#505B4D' i],
+      [stroke='#444D42' i]
+    ) {
+    stroke: var(--plot-ink);
+  }
+  main
+    .instrument-figure
+    :is([stroke='#8A8F7A' i], [stroke='#9EA18E' i], [stroke='#ADB09D' i], [stroke='#B7BAAA' i]) {
+    stroke: var(--cut);
+  }
+  main
+    .instrument-figure
+    :is([fill='#F1EDE1' i], [fill='#EFEBDC' i], [fill='#EFEBDB' i], [fill='#FCFAEB' i]) {
+    fill: var(--plot-base);
+  }
+  main
+    .instrument-figure
+    :is([fill='#30382F' i], [fill='#303A2F' i], [fill='#28332C' i], [fill='#56634F' i]) {
+    fill: var(--plot-ink);
+  }
+  main .instrument-figure :is([fill='#A53B20' i], [fill='#3F4A3F' i]) {
+    fill: var(--plot-signal);
+  }
+  main
+    .instrument-figure
+    :is(
+      [fill='#50594F' i],
+      [fill='#515B51' i],
+      [fill='#65705F' i],
+      [fill='#9EA18E' i],
+      [fill='#ADB09D' i]
+    ) {
+    fill: var(--plot-muted);
+  }
+  main .instrument-figure :is([fill='#F5F0DF' i], [fill='#F3EDDB' i], [fill='#E7E3D3' i]) {
+    fill: var(--facet);
+  }
+  main
+    .instrument-figure
+    :is([fill='#E9E5D3' i], [fill='#E8E4D1' i], [fill='#D3CDBB' i], [fill='#A8AC95' i]) {
+    fill: var(--shade);
+  }
+  main .instrument-figure :is([fill='#C7C8AE' i], [fill='#A4A591' i]) {
+    fill: var(--cut);
+  }
+
+  /* Research panes can be lazy-loaded after the shared styles. */
+  html[data-theme] body main .sb-shell {
+    --sb-paper: var(--desk);
+    --sb-back: var(--deeper);
+    --sb-ink: var(--ink);
+    --sb-muted: var(--muted);
+    --sb-rule: var(--rule);
+    --sb-field: var(--edge);
+    --sb-blue: var(--accent);
+    --sb-blue-fill: var(--accent);
+    --sb-on-blue: var(--desk);
+  }
+  main .sb-paper .sb-work h3 {
+    font: 500 clamp(19px, 1.55vw, 30px) / 1.19 var(--headline);
+    letter-spacing: -0.026em;
+  }
+  html main[data-page] .ev {
+    --ev-paper: var(--desk);
+    --ev-paper-ink: var(--ink);
+    --ev-ink: var(--ink);
+    --ev-paper-muted: var(--muted);
+    --ev-paper-rule: var(--rule);
+    --ev-print: var(--accent);
+    --ev-accent: var(--accent);
+    --ev-rule: var(--rule);
+    --ev-panel: var(--panel);
+    --ev-muted: var(--muted);
+    --ev-sans: var(--sans);
+  }
+  main[data-page] .ev .ev-matrix button:is(:hover, [aria-pressed='true']) {
+    background: color-mix(in srgb, var(--accent) 11%, var(--desk));
+    color: var(--ink);
+  }
+  main[data-page] .ev .ev-primary {
+    color: var(--desk);
+  }
+
+  /* Market research below the seven instruments. */
+  :root[data-theme] body main .lt-desk {
+    --anchor-paper: var(--panel);
+    --anchor-ink: var(--ink);
+    --anchor-gold: var(--accent);
+    --chart-paper: var(--desk);
+    --chart-ink: var(--ink);
+    --chart-rule: var(--rule);
+    --selected-ink: var(--desk);
+  }
+  main .lt-desk .lt-board:not(:has(.lt-inspect[open])) .lt-summary .lt-anchor-actions,
+  main .lt-desk .lt-summary dl div {
+    border-color: var(--rule);
+  }
+  main .lt-desk :is(.lt-chart-key, .lt-chart figcaption span, .lt-empty-chart p, .lt-summary dt) {
+    color: var(--muted);
+  }
+  main .lt-desk .lt-inspect summary {
+    color: var(--accent);
+  }
+  main .lt-desk .lt-inspect input {
+    accent-color: var(--accent);
+  }
+  main .lt-desk .lt-chart svg text {
+    fill: var(--muted);
+  }
+  main .lt-desk .lt-ray {
+    stroke: var(--accent);
+  }
+  main .lt-desk :is(.lt-ray-start, .lt-pivot) {
+    fill: var(--accent);
+  }
+  main .lt-desk .lt-pivot {
+    stroke: var(--desk);
+  }
+  main .lt-desk .lt-down {
+    fill: var(--ink);
+  }
+  main .lt-desk :is(.lt-selected, .lt-session-gap) {
+    stroke: var(--edge);
+  }
+  main .lt-desk :is(.lt-k-anchor, .lt-k-ray) {
+    background: var(--accent);
+    border-color: var(--desk);
+  }
+  main .lt-desk .lt-k-gap {
+    border-color: var(--edge);
+  }
+  main .lt-desk .lt-k-candle {
+    background: var(--ink);
+  }
+  main .lt-desk .lt-state[data-fresh='true'] i {
+    background: var(--accent);
+  }
+}
+@media screen and (max-width: 700px) {
+  html body main[data-page]:not(:has(.sv)) {
+    --folio-title: clamp(31px, 9.7vw, 56px);
+  }
+  html body main[data-page]:not(:has(.sv)) :is(.page-head, .ev-header, .sb-heading) {
+    padding-block: 4px 8px;
+    margin-bottom: 18px;
+  }
+  main .lt-desk .lt-identity {
+    container-type: inline-size;
+    --folio-title: min(19.5cqi, 46px);
+  }
+  main .view-switch button {
+    min-height: 38px;
+  }
+  main .instrument-nav {
+    container-type: inline-size;
+    width: 100%;
+  }
+  main .instrument-nav .tool-tab {
+    flex: 1 1 auto;
+    min-height: 42px;
+    padding: 0 6px;
+  }
+  main .sb-index .sb-scopes button {
+    flex-grow: 1;
+    min-height: 38px;
+  }
+  main .sb-index .sb-list {
+    max-height: 11.2rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--edge) var(--panel);
+  }
+  main[data-page='plate'] .page-head .actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+  main[data-page='plate'] .actions .btn {
+    min-height: 43px;
+  }
+  main[data-page='plate'] .actions .btn:first-child {
+    grid-column: 1 / -1;
+    color: var(--desk);
+    background: var(--ink);
+  }
+}
+@media screen and (max-width: 670px) {
+  main[data-page] .dir-header {
+    --folio-title: clamp(36px, 11.5vw, 67px);
+  }
+  main .dir-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 1rem;
+    border-top: 1px solid var(--rule);
+  }
+  main .dir-family-btn {
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+    min-height: 40px;
+    padding-inline: 0.25rem;
+  }
+  main .dir-family-btn:first-child {
+    grid-column: 1 / -1;
+  }
+  main .dir-family-btn[aria-pressed='true'] {
+    border-color: var(--rule);
+  }
+}
+@media screen and (max-width: 480px) {
+  main .instrument-nav .tool-tab svg {
+    display: none;
+  }
+  main .instrument-nav .tool-tab.current {
+    box-shadow: inset 0 -2px var(--accent);
+  }
+  main .draw-head,
+  main .draw-foot {
+    margin-inline: 12px;
+  }
+  main .draw-label {
+    letter-spacing: 0;
+  }
+  main .draw-foot {
+    font-size: 0.59rem;
+  }
+  main .front-quote #atlas-close {
+    font-size: clamp(18px, 5.1vw, 21px);
+  }
+}
+
+/* The desk's dark, light and high-contrast modes all print on white stock.
+   Keep the replay field dark so its white OHLC marks retain their meaning. */
+@media print {
+  html body main[data-page]:not(:has(.sv)) {
+    --desk: #fff;
+    --panel: #fff;
+    --deeper: #f0f3f2;
+    --rule: #a9b4b0;
+    --edge: #687672;
+    --ink: #101513;
+    --muted: #45534c;
+    --accent: #006951;
+    --oxide: var(--accent);
+    --ink-dark: var(--ink);
+    --blue: var(--accent);
+    --paper: var(--desk);
+    --p-ink: var(--ink);
+    --p-muted: var(--muted);
+    --p-rule: var(--rule);
+    --print: var(--accent);
+    color-scheme: light;
+    color: var(--ink);
+  }
+  html[data-theme] body main .sb-shell {
+    --sb-paper: var(--desk);
+    --sb-ink: var(--ink);
+    --sb-muted: var(--muted);
+    --sb-rule: var(--rule);
+    --sb-blue: var(--accent);
+  }
+  html
+    body
+    main[data-page]:not(:has(.sv))
+    :is(.page-head, .ev-header, .dir-header, .sb-heading, .cover-type)
+    h1 {
+    font: 500 25pt / 1.08 var(--headline);
+    text-transform: none;
+    letter-spacing: -0.034em;
+  }
+  main[data-page] .atlas-plate {
+    color: #f2f5f3;
+    background: #030505;
+    print-color-adjust: exact;
+  }
+  main[data-page] .atlas-plate .blue-title span:last-child {
+    color: #62ffd4;
+  }
+  main:is([data-page='workspace'], [data-page='overview']) .page-head {
+    display: block !important;
+    margin: 0;
+  }
+  main[data-page='workspace'] :is(.view-switch, .instrument-nav, .inspect-action),
+  main[data-page='overview'] .page-head .actions {
+    display: none;
+  }
+}
+
+@container (max-width: 330px) {
+  main .instrument-nav .tool-tab svg {
+    display: none;
+  }
+  main .instrument-nav .tool-tab {
+    padding-inline: 4px;
+  }
+}

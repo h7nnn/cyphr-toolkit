@@ -1,4 +1,9 @@
-import { brandImage } from './brand';
+// One continuous square turn. Shared by masthead and export sheets.
+export const brandImage =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="320" height="320"><path fill="none" stroke="#62ffd4" stroke-width="5.1" d="M39 37H3V3h34v25H12V12h16v7h-7"/></svg>',
+  );
 import { signed } from './core';
 export const esc = (s: unknown) =>
   String(s ?? '').replace(
@@ -48,7 +53,7 @@ export function icon(name: string, size = 18) {
   return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${paths[name] || paths.grid}</svg>`;
 }
 export const mark = (height = 32) =>
-  `<img class="brandmark" src="${brandImage}" alt="" width="${Math.round(height * 1.75)}" height="${height}" />`;
+  `<img class="brandmark" src="${brandImage}" alt="" width="${height}" height="${height}" />`;
 export function table(columns: string[], rows: string[][], caption: string) {
   return `<div class="table-scroll" role="region" tabindex="0" aria-label="${esc(caption)}"><table><caption class="sr-only">${esc(caption)}</caption><thead><tr>${columns.map((x) => `<th scope="col">${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((x, i) => (i ? `<td>${esc(x)}</td>` : `<th scope="row">${esc(x)}</th>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
 }

@@ -1,7 +1,7 @@
-name: Publish Core Seven 3.0.0
+name: Publish Meridian 4.0.0
 on:
   push:
-    tags: ['v3.0.0']
+    tags: ['v4.0.0']
 
 permissions:
   contents: read
@@ -27,7 +27,7 @@ jobs:
           python3 scripts/verify-release.py
           python3 scripts/package-seven.py
           mkdir artifacts
-          cp release/*.zip release/*.html release/CYPHR-53-Methods.md CYPHR-Master-Prompt-v7.md START-HERE.md artifacts/
+          cp release/*.zip release/*.html release/CYPHR-53-Methods.md CYPHR-Master-Prompt-v8.md START-HERE.md artifacts/
           cd artifacts
           sha256sum *.zip *.html *.md > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
@@ -52,5 +52,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" artifacts/* --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "CYPHR 3.0.0 · The Core Seven" \
-            --notes "Try the interactive BTC lesson at https://cyphrlabs.net/#/demo or open CYPHR-Preview.html offline. The full ZIP includes the source, installable site, two HTML editions, master prompt v7, 53 worked methods and twelve real captures. Kraken watches run while Live is visible. Optional on-device AI features depend on your browser. Research only. No trade execution."
+            --title "CYPHR 4.0.0 · Meridian" \
+            --notes "Explore your closed candles as a 3D relief. Inspect the same reading on seven mechanical instruments, a detailed candle chart and 4K print plates. Try the interactive BTC lesson at https://cyphrlabs.net/#/demo or open CYPHR-Preview.html offline. The full ZIP includes the source, installable site, two HTML editions, master prompt v8, 53 worked methods and twelve real captures. Kraken watches run while Live is visible. Optional on-device AI features depend on your browser. Research only. No trade execution."

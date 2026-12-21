@@ -16,7 +16,7 @@ export async function anchorJourney(page, metal, actual = false) {
   };
   const ready = () => page.locator('#lt-results .lt-ledger').waitFor();
   await ready();
-  assert.ok((await page.locator('#lt-brief').innerText()).includes('Since the last close'));
+  assert.ok((await page.locator('#lt-brief').textContent()).includes('Since the last close'));
   await page.locator('#lt-choose-anchor').click();
   const picker = page.locator('#lt-pick-candle');
   const options = await picker.locator('option').evaluateAll((xs) => xs.map((x) => x.value));

@@ -9,7 +9,7 @@ const publicFiles = new Set([
   ...['bricolagegrotesque-OFL', 'inter-OFL', 'dejavu-copyright', 'ibmplexmono-OFL',
     'instrumentserif-OFL'].map((name) => 'fonts/licenses/' + name + '.txt'),
 ]);
-const bundleJS = /^assets\/(?:index|live(?:-view|\.worker|-feed|-analysis|-anchor)|study\.worker|evidence(?:-view|\.worker)?|intelligence(?:-engine|-view|\.worker)|method-directory|sourcebook)-[\w-]{8}\.js$/;
+const bundleJS = /^assets\/(?:index|meridian|three|live(?:-view|\.worker|-feed|-analysis|-anchor)|study\.worker|evidence(?:-view|\.worker)?|intelligence(?:-engine|-view|\.worker)|method-directory|sourcebook)-[\w-]{8}\.js$/;
 const bundleCSS = /^assets\/(?:index|live-view|intelligence-view|evidence-view|sourcebook)-[\w-]{8}\.css$/;
 
 export function permittedFile(name, source = false) {

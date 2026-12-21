@@ -2,7 +2,7 @@
 
 Run `npm run build && npm run test:e2e` to test a built application. Set `GRATICULE_URL` to exercise an existing production preview. The script uses system Chromium and isolated profiles. It writes screenshots, exports, and machine-readable observations to `proof/`.
 
-Chromium 156.0.8078.79. Captured 2026-12-20T17:15:52.875Z.
+Chromium 156.0.8078.79. Captured 2026-12-21T15:53:44.114Z.
 
 | Scenario | Result |
 |---|---|
@@ -28,10 +28,10 @@ Headless Chromium, cold 390 × 844 mobile viewport, DPR 2, 4× CPU slowdown, 150
 
 | Measurement | Observed | Target |
 |---|---:|---:|
-| Initial-route JavaScript, gzip level 9 | 112.8 KiB | ≤170 KB |
-| Largest contentful paint | 1780 ms | ≤2,500 ms |
+| Initial-route JavaScript, gzip level 9 | 114.8 KiB | ≤170 KB |
+| Largest contentful paint | 1744 ms | ≤2,500 ms |
 | Longest observed Event Timing interaction | 80 ms | ≤200 ms |
-| Cumulative layout shift | 0.0007 | ≤0.1 |
+| Cumulative layout shift | 0.0005 | ≤0.1 |
 
 The interaction measurement covers the sampled controls. Event Timing reports events lasting at least 16 ms. Field percentiles require real-user observations.
 
@@ -39,7 +39,7 @@ The interaction measurement covers the sampled controls. Event Timing reports ev
 
 The normal Plate controls produced a 3840 × 2160 PNG, CSV, and versioned JSON. Chromium rendered 2 tagged PDF pages through the print stylesheet. The document text includes the selected angle, level, engine version, build identifier, and notice.
 
-The application installed 39 cached assets. A fresh workspace profile opened Evidence, Sourcebook, the study archive, and Plate with Chromium offline after the installation finished.
+The application installed 41 cached assets. A fresh workspace profile opened Evidence, Sourcebook, the study archive, and Plate with Chromium offline after the installation finished.
 
 ## Accessibility
 
@@ -56,14 +56,14 @@ Computed sRGB contrast ratios include the active hover filter and disabled opaci
 
 | Rendered pair | Ratio |
 |---|---:|
-| Primary text on desk | 16.64∶1 |
-| Secondary readout label | 8.06∶1 |
-| Primary action hover | 16.28∶1 |
-| Focus on paper | 7.13∶1 |
-| Interactive input boundary | 3.27∶1 |
+| Primary text on desk | 18.61∶1 |
+| Secondary readout label | 8.42∶1 |
+| Primary action hover | 16.61∶1 |
+| Focus on paper | 16.32∶1 |
+| Interactive input boundary | 5.06∶1 |
 | High contrast secondary text | 15.41∶1 |
-| Light theme action | 8.68∶1 |
-| Disabled local replay with no dataset | 2.97∶1 |
+| Light theme action | 5.88∶1 |
+| Disabled local replay with no dataset | 2.63∶1 |
 
 A separate regular Chromium profile returned zero installability errors. It installed the app, launched the installed app with networking disabled, and reproduced the next detent. Headless Chromium reported browser display mode for the launched window.
 

@@ -97,11 +97,11 @@ try {
     await document.fonts.ready;
     return [
       getComputedStyle(document.querySelector('#lt-instrument')).fontFamily,
-      document.fonts.check('760 24px "Bricolage Grotesque"'),
+      document.fonts.check('300 36px "Tomorrow"'),
       document.fonts.check('500 18px Inter'),
     ];
   });
-  assert.match(font[0], /Bricolage/);
+  assert.match(font[0], /Tomorrow/);
   assert.deepEqual(font.slice(1), [true, true]);
   console.log(
     'PASS gold quote, six independent native candle windows, same-source silver, 53 method records, local fonts',
@@ -211,9 +211,16 @@ try {
     await page.locator('#lt-map-expand').click();
     assert.equal(await page.locator('#lt-frames tbody tr').first().locator('td').nth(1).isVisible(),false);
     await page.evaluate(()=>window.scrollTo(0,0));
-    const chart = await page.locator('#lt-chart').boundingBox();
-    assert.ok(chart && chart.y < 450, 'Mobile chart should start in the first viewport');
-    console.log('Mobile chart starts at ' + Math.round(chart.y) + ' CSS px on a 390 px screen');
+    const launch = page.locator('.md-chart-link');
+    const rect = await launch.boundingBox();
+    assert.ok(rect && rect.y + rect.height <= 844, 'Open chart fits the mobile instrument');
+    await launch.click();
+    await page.waitForFunction(() => {
+      const {top,bottom} = document.querySelector('#lt-chart').getBoundingClientRect();
+      return top>=0 && top<450 && bottom<innerHeight;
+    });
+    console.log('PASS mobile chart visible from a single instrument action');
+    await page.evaluate(()=>window.scrollTo(0,0));
     await page.screenshot({ path: join(proof, 'gold-mobile-fixture.png') });
     await page.locator('.lt-matrix').screenshot({path: join(proof, 'map-mobile-fixture.png')});
     await page.setViewportSize({ width: 1440, height: 980 });
