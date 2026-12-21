@@ -6,8 +6,11 @@ import './atlas.css';
 import { atlasDataset } from './atlas-dataset';
 import './method-directory.css';
 import './seven.css';
+import './meridian.css';
+import './relief.css';
+import './folio.css';
 import legacyExporter from '../public/atelier-bridge.js?raw';
-import corePrompt from '../CYPHR-Master-Prompt-v7.md?raw';
+import corePrompt from '../CYPHR-Master-Prompt-v8.md?raw';
 import masterPrompt from '../CYPHR-Atlas-Master-Prompt-v2.md?raw';
 import { Decimal, FieldError, positive } from './core';
 import { getMethod, resolveLegacy } from './catalog';
@@ -235,7 +238,7 @@ function cleanView() {
   dispose = undefined;
 }
 function shell() {
-  return `<header class="masthead"><div class="mast-inner"><a href="#/live" data-screen="live" class="brand" aria-label="CYPHR Graticule, live market tape">${mark(32)}<span>CYPHR<span class="brand-sub">CORE SEVEN</span></span></a><div class="mast-actions"><button class="search-btn" data-action="palette" aria-label="Search methods and commands">${icon('search', 16)}<span>Search</span><kbd>${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'} K</kbd></button><button class="icon-btn settings" data-action="settings" aria-label="Workspace settings">${icon('settings', 18)}</button></div><button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="main-navigation">Menu</button>${nav()}</div></header><main tabindex="-1" id="main" data-page="${screen}"></main><footer class="app-footer"><span><i class="online-dot"></i><span id="local-status">${esc(storageIssue || offlineState)}</span></span><span>CYPHR GRATICULE / 3.0 · Decision support only.</span></footer>`;
+  return `<header class="masthead"><div class="mast-inner"><a href="#/live" data-screen="live" class="brand" aria-label="CYPHR Graticule, live market tape">${mark(32)}<span>CYPHR</span></a><div class="mast-actions"><button class="search-btn" data-action="palette" aria-label="Search methods and commands">${icon('search', 16)}<span>Search</span><kbd>${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'} K</kbd></button><button class="icon-btn settings" data-action="settings" aria-label="Workspace settings">${icon('settings', 18)}</button></div><button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="main-navigation">Menu</button>${nav()}</div></header><main tabindex="-1" id="main" data-page="${screen}"></main><footer class="app-footer"><span><i class="online-dot"></i><span id="local-status">${esc(storageIssue || offlineState)}</span></span><span>CYPHR MERIDIAN / 4.0 · Decision support only.</span></footer>`;
 }
 async function render() {
   const turn = ++viewSerial;
@@ -247,7 +250,7 @@ async function render() {
       ? study.method === 'rotation'
         ? 'Square of Nine'
         : getMethod(study.method)?.name
-      : (names[screen] ?? 'Archive')) + ' · CYPHR GRATICULE';
+      : (names[screen] ?? 'Archive')) + ' · CYPHR Meridian';
   if (screen === 'demo') {
     const m = await import('./live-view');
     if (turn === viewSerial) dispose=m.mountExample(main,toast,location.hash);
@@ -495,7 +498,7 @@ function preferences() {
   showDialog(
     'settings',
     'Workspace settings',
-    `<label class="stack-field">Workspace appearance<select id="pref-theme">${options.map((x) => `<option value="${x}" ${prefs.theme === x ? 'selected' : ''}>${x === 'contrast' ? 'High contrast' : x[0].toUpperCase() + x.slice(1)}</option>`).join('')}</select></label><dl class="pairs"><dt>Storage</dt><dd>On this device · IndexedDB</dd><dt>Feed</dt><dd>Kraken spot for crypto and FX · Deriv OTC for gold</dd><dt>Build</dt><dd>${build}</dd></dl><div class="actions">${button('import', 'Import local file', 'upload')}${button('legacy-backup', 'Legacy backup', 'download')}${button('core-prompt', 'Core Seven master prompt v7', 'download')}${button('master-prompt', 'Atlas research prompt v2', 'download')}</div><details><summary>Move records from Atelier</summary><p class="muted">Download the local exporter, review it, then run it on the original Atelier origin. Import the resulting redacted JSON here.</p><button class="btn" data-action="export-bridge">Download local exporter</button></details>`,
+    `<label class="stack-field">Workspace appearance<select id="pref-theme">${options.map((x) => `<option value="${x}" ${prefs.theme === x ? 'selected' : ''}>${x === 'contrast' ? 'High contrast' : x[0].toUpperCase() + x.slice(1)}</option>`).join('')}</select></label><dl class="pairs"><dt>Storage</dt><dd>On this device · IndexedDB</dd><dt>Feed</dt><dd>Kraken spot for crypto and FX · Deriv OTC for gold</dd><dt>Build</dt><dd>${build}</dd></dl><div class="actions">${button('import', 'Import local file', 'upload')}${button('legacy-backup', 'Legacy backup', 'download')}${button('core-prompt', 'Meridian master prompt v8', 'download')}${button('master-prompt', 'Atlas research prompt v2', 'download')}</div><details><summary>Move records from Atelier</summary><p class="muted">Download the local exporter, review it, then run it on the original Atelier origin. Import the resulting redacted JSON here.</p><button class="btn" data-action="export-bridge">Download local exporter</button></details>`,
   );
 }
 function conventions() {
@@ -756,7 +759,7 @@ async function onAction(act: string, el: HTMLElement) {
       download('atelier-bridge.js', legacyExporter, 'text/javascript;charset=utf-8');
       return;
     case 'core-prompt':
-      download('CYPHR-Master-Prompt-v7.md', corePrompt, 'text/markdown;charset=utf-8');
+      download('CYPHR-Master-Prompt-v8.md', corePrompt, 'text/markdown;charset=utf-8');
       return;
     case 'master-prompt':
       download('CYPHR-Atlas-Master-Prompt-v2.md', masterPrompt, 'text/markdown;charset=utf-8');

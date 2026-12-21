@@ -14,6 +14,7 @@ const basic = {
   format: 'iife',
   target: 'es2022',
   legalComments: 'inline',
+  loader: { '.woff2': 'dataurl' },
   define: { ...config.define, 'import.meta.env.PROD': 'false' },
 };
 const workerSources = {};
@@ -69,7 +70,7 @@ for (const m of [...fontCss.matchAll(/url\(['"]?\.\/([^)'"]+\.woff2)['"]?\)/g)])
 const licenseFiles = (await readdir(join(fonts, 'licenses')))
   .sort()
   .map((f) => join(fonts, 'licenses', f));
-licenseFiles.push('node_modules/decimal.js/LICENCE.md');
+licenseFiles.push('public/THIRD-PARTY-NOTICES.txt');
 const notices = (
   await Promise.all(licenseFiles.map(async (f) => f + '\n' + (await readFile(f, 'utf8'))))
 ).join('\n\n');

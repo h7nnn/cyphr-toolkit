@@ -5,6 +5,19 @@ All notable changes to CYPHR Graticule (`cyphr-toolkit`) will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.0] - 2026-12-21
+
+### Added
+- Relief, an interactive price chart with a fixed white SVG close trace, an electric mint measurement and a WebGL 2 surface shaped by visible closes. A canvas fallback preserves the chart without WebGL 2.
+- A brushed silver instrument with seven faces, a four-part exploded view, keyboard adjustment and a graduated planar fallback.
+- A Contours chart of the close and trailing moving averages, with volume and data gaps retained.
+- A 3840 × 2160 print layout sharing the on-screen graduations and scale. Master prompt v8 and the updated offline lesson.
+
+### Changed
+- Live and the synthetic lesson open on Relief. Instrument and Candles follow its replay cursor. Market research keeps its own cutoff.
+- Applied the black and electric mint palette and Tomorrow typography across the chart and research pages. Retained the seven modules, 53-method directory, local storage, feeds and export boundaries.
+- Corrected custom day stepping, Fan Box orientation, master number markings, keyboard return paths and historical replay labels.
+
 ## [3.0.0] - 2026-12-20
 
 ### Added

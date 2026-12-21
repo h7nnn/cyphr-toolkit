@@ -1,4 +1,7 @@
+import { reliefMarkup, mountRelief } from './relief';
 import './seven.css';
+import './meridian.css';
+import { planar, type Setting } from './meridian-face';
 import { rotation } from './core';
 import { esc, table, csv, download } from './html';
 import { markets, intervals, intervalLabel, type Market } from './live-feed';
@@ -126,12 +129,11 @@ function guide(r: Reading, o: Setup, t: number) {
   const level = r.levels[t];
   const delta = level !== null ? D(level).minus(r.last.close) : null;
   const pct = delta ? delta.div(r.last.close).times(100) : null;
-  return `<div class="sv-guide-name"><span class="sv-tag">${title(t)}</span><h2>${names[t]}</h2>${control('edit', 'setup', 'Edit inputs')}</div>
-    <button class="sv-picture" title="Click for values. Drag left or right to step." type="button" data-sv-act="table" aria-label="Inspect ${names[t]} table">${instrument(r, o, t)}</button>
-    <div class="sv-result"><span>${t === 2 ? 'Cycle date · UTC' : t === 6 ? 'Pythagorean / Chaldean' : 'Calculated level · ' + esc(r.source.market.symbol.split('/')[1])}</span>
+  return `<div class="md-ledger-name"><span class="sv-tag">${title(t)}</span><h2>${names[t]}</h2>${control('edit', 'setup', 'Edit inputs')}</div>
+    <div class="md-ledger-value"><span>${t === 2 ? 'Cycle date · UTC' : t === 6 ? 'Pythagorean / Chaldean' : 'Calculated level · ' + esc(r.source.market.symbol.split('/')[1])}</span>
     <button data-sv-act="why" type="button" aria-label="Explain ${names[t]} ${headline(r, t)}">${headline(r, t)}</button>
     <small>${pct ? (pct.gt(0) ? '+' : '') + pct.toFixed(2) + '% from close' : t === 2 ? 'From ' + r.date : t === 6 ? 'Symbolic study only' : 'Input required'}</small></div>
-    <div class="sv-adjust">${control('less', 'minus', 'Previous ' + controls[t])}<button type="button" data-sv-act="edit"><span>${t === 6 ? 'Change name' : controls[t]}</span><b>${t === 6 ? '' : setupText(r, o, t)}</b></button>${control('more', 'plus', 'Next ' + controls[t])}</div>
+    <div class="md-ledger-adjust">${control('less', 'minus', 'Previous ' + controls[t])}<button type="button" data-sv-act="edit"><span>${t === 6 ? 'Change name' : controls[t]}</span><b>${t === 6 ? '' : setupText(r, o, t)}</b></button>${control('more', 'plus', 'Next ' + controls[t])}</div>
     <div class="sv-values">${t === 6 ? row('Name', r.chars.letters.join('')) : t === 0 ? row(r.frame + ' open', price(r, r.open)) : t === 5 ? row('Range', price(r, r.low) + ' – ' + price(r, r.high)) : row(basis, price(r, r.price))}${row('Basis', t === 6 ? 'Letters A–Z' : t === 4 ? (r.scale ? D(r.scale).toSignificantDigits(6) + ' / bar' : 'No scale') : t === 1 ? 'Multiplier × ' + o.multiplier : t === 3 ? o.ring * 180 + '° · q ' + r.unit : t === 5 ? o.divisions + ' parts' : t === 2 ? 'Calendar days' : r.frame + ' · × ' + o.offset)}</div>
     <div class="sv-guide-actions">${button('why', 'Explain', 'layers', 'sv-strong')}${button('table', 'Table', 'chart')}</div>`;
 }
@@ -368,26 +370,75 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
       document.querySelector('#lt-pause')?.getAttribute('aria-pressed') !== 'true',
   );
   host.innerHTML = `${sample ? '<h1 class="sr-only">' + names[initial] + '</h1>' : ''}<section class="sv" aria-label="Core Seven">
-  <div class="sv-top">
-    <div class="sv-pair"><i aria-hidden="true" id="sv-coin"></i><strong id="sv-pair"></strong>${sample ? '' : glyph('down', 14)}
-    ${sample ? '' : `<select aria-label="Change market" id="sv-market">${markets.map((m) => option(m.pair, m.symbol, false)).join('')}</select>`}</div>
-    <div class="sv-last" id="sv-last"></div>
-    <div class="sv-frames">${sample ? '<span>4H</span>' : intervals.map((n) => button('tf-' + n, intervalLabel(n))).join('')}</div>
-    ${sample ? '' : '<select id="sv-interval" aria-label="Chart interval">' + intervals.map((n) => option(String(n), intervalLabel(n), false)).join('') + '</select>'}
-    <div class="sv-source">${sample ? '<strong>Synthetic<span> example</span></strong>' : '<b id="sv-status"></b>'}</div>
-    <div class="sv-utility">${sample ? '<a class="sv-return" href="#/live">Live<span>markets</span> ' + glyph('send') + '</a>' : '<a href="#/demo" class="sv-demo">Example</a>' + control('watch', 'watch', 'Watch levels')}${control('capture', 'capture', 'Capture 4K study')}</div>
-  </div>
-  <div class="sv-grid">
-    <div class="sv-canvas">
-      <div class="sv-tools"><div class="sv-ohlc" id="sv-ohlc"></div><div class="sv-icons">${control('fit', 'target', 'Fit calculated level')}${control('compare', 'compare', 'Compare anchors')}${control('zoomout', 'minus', 'Show more bars')}${control('zoomin', 'plus', 'Show fewer bars')}${control('focus', 'expand', 'Focus chart')}</div></div>
-      <figure id="lt-chart" class="sv-chart"><figcaption class="sr-only"></figcaption><div id="sv-drawing"></div></figure>
-      <div class="sv-transport">${control('prev', 'back', 'Previous candle')}${control('play', 'play', 'Play replay')}${control('next', 'next', 'Next candle')}<input aria-label="Replay cursor" type="range" min="0" step="1" id="sv-range" value="0"><b id="sv-time"></b>${control('latest', 'reset', 'Restore latest chart')}</div>
+  ${reliefMarkup(
+    sample,
+    `      <div class="sv-top">
+        <div class="sv-source">${sample ? '<strong>Synthetic example</strong>' : '<b id="sv-status"></b><span id="md-stamp"></span>'}</div>
+        <div class="md-pair-row">
+          <div class="sv-pair"><strong id="sv-pair"></strong>${sample ? '' : glyph('down', 19)}
+          ${sample ? '' : `<select aria-label="Change market" id="sv-market">${markets.map((m) => option(m.pair, m.symbol, false)).join('')}</select>`}</div>
+          <label class="md-clock"><span id="md-interval"></span>${sample ? '' : glyph('down', 14)}
+          ${sample ? '' : '<select id="sv-interval" aria-label="Chart interval">' + intervals.map((n) => option(String(n), intervalLabel(n), false)).join('') + '</select>'}</label>
+        </div>
+        <div class="sv-last" id="sv-last" title="Selected close and change from previous close"></div>
+      </div>
+`,
+  )}
+  <div class="md-cover" id="md-home">
+    <div class="md-intro">
+      <button class="md-rejoin" type="button" data-sv-act="home">${glyph('up')} Relief</button><div class="md-kicker"><span id="md-no"></span><span> / 07</span><i></i><span id="md-kind"></span></div>
+      <div class="sv-guide-name"><h2 id="md-title"></h2></div>
+      <div class="md-summary"></div>
+      <div class="md-measure"></div>
+      <div class="md-actions">
+        <button class="md-detail" data-sv-act="chart" type="button">Open chart ${glyph('send', 22)}</button>
+        ${button('edit', '<span>Inputs</span>', 'setup', 'md-input', 'Edit inputs')}
+      </div>
     </div>
-    <aside class="sv-guide" aria-label="Selected measurement"></aside>
-    <div class="sv-strip" role="group" aria-label="The Core Seven">${names.map((name, i) => `<button type="button" aria-label="${title(i)} ${name}" data-sv-act="tool-${i}">${emblem(i)}<span><small>${title(i)}</small>${name}</span><i aria-hidden="true">${['Node', 'Turn', 'Time', 'Sq 9', 'Fan', 'Box', 'Name'][i]}</i></button>`).join('')}</div>
-    <div class="sv-brief">${button('ask', 'Ask CYPHR', 'ask', 'sv-ask')}<button type="button" class="sv-reading" data-sv-act="why"></button>${button('compose', 'Studies', 'layers', 'sv-book')}</div>
+    <div class="md-assembly">
+      <div class="md-device">
+        <div class="md-shadow"></div>
+        <button class="sv-picture" type="button" data-sv-act="table" title="Drag to adjust. Click to open values.">
+          <canvas id="md-plan" aria-hidden="true"></canvas>
+          <canvas id="md-metal" aria-hidden="true"></canvas>
+        </button>
+      </div>
+      <div class="md-calibrate">
+        <div class="sv-adjust"></div>
+      </div>
+      ${button('explode', '<span>Explode</span>', 'layers', 'md-explode')}
+      <div class="md-motion-note" aria-live="polite"></div>
+    </div>
   </div>
-  <div class="sv-foot"><span id="sv-basis"></span><div>${button('tour', 'Quick tour', 'target')}${button('candles', 'Candle table', 'chart')}${sample ? '' : button('research', 'Research', 'down')}</div></div>
+  <div class="md-index" role="group" aria-label="The Core Seven">${names.map((name, i) => `<button type="button" aria-label="${title(i)} ${name}" data-sv-act="select-${i}"><span>${name}</span><i aria-hidden="true">${['Node', 'Vibe', 'Time', 'Sq 9', 'Angles', 'Box', 'Name'][i]}</i></button>`).join('')}</div>
+  <div class="md-market" id="md-market">
+    <div class="md-row">
+      <div class="md-chart-title">
+        <span class="md-eyebrow" id="md-chart-status"></span>
+        <h2 id="md-chart-name"></h2>
+      </div>
+      <div class="md-quote"></div>
+      <div class="sv-utility">
+        ${sample ? '<a class="sv-return" href="#/live">Live markets ' + glyph('send') + '</a>' : '<a href="#/demo" class="sv-demo">Example</a>' + control('watch', 'watch', 'Watch levels')}
+        ${control('capture', 'capture', 'Capture 4K study')}${button('home', 'Relief', 'up', 'md-home-btn')}
+      </div>
+    </div>
+    <div class="md-chart-menu">
+      <div class="sv-frames">${sample ? '<span>4H</span>' : intervals.map((n) => button('tf-' + n, intervalLabel(n))).join('')}</div>
+      <div class="md-plot-style">${button('candlesview', 'Candles')}${button('contours', 'Contours')}</div>
+    </div>
+    <div class="sv-grid">
+      <div class="sv-canvas">
+        <div class="sv-tools"><div class="sv-ohlc" id="sv-ohlc"></div><div class="sv-icons">${control('fit', 'target', 'Fit calculated level')}${control('compare', 'compare', 'Compare anchors')}${control('zoomout', 'minus', 'Show more bars')}${control('zoomin', 'plus', 'Show fewer bars')}${control('focus', 'expand', 'Focus chart')}</div></div>
+        <figure id="lt-chart" class="sv-chart"><figcaption class="sr-only"></figcaption><div id="sv-drawing"></div></figure>
+        <div class="sv-transport">${control('prev', 'back', 'Previous candle')}${control('play', 'play', 'Play replay')}${control('next', 'next', 'Next candle')}<input aria-label="Replay cursor" type="range" min="0" step="1" id="sv-range" value="0"><b id="sv-time"></b>${control('latest', 'reset', 'Restore latest chart')}</div>
+        <p id="md-lines" hidden>Closing price with trailing means of 2–48 observed bars. Each line begins when its full window is available.</p>
+      </div>
+      <aside class="sv-guide" aria-label="Selected measurement"></aside>
+      <div class="sv-brief">${button('ask', 'Ask CYPHR', 'ask', 'sv-ask')}<button type="button" class="sv-reading" data-sv-act="why"></button>${button('compose', 'Combine', 'layers', 'sv-book')}</div>
+    </div>
+    <div class="sv-foot"><span id="sv-basis"></span><div>${button('tour', 'Quick tour', 'target')}${button('candles', 'Candle table', 'chart')}${sample ? '' : button('research', 'Research', 'down')}</div></div>
+  </div>
   <dialog class="sv-dialog" aria-labelledby="sv-title"><header><h2 id="sv-title"></h2>${control('dismiss', 'close', 'Close')}</header><div id="sv-dialog-body"></div></dialog>
   </section>`;
   const dialog = find<HTMLDialogElement>('dialog'),
@@ -398,6 +449,201 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
   let market = markets[0],
     minutes = 15;
   const state = (act: string) => find<HTMLButtonElement>('button[data-sv-act="' + act + '"]');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const cover = find('.md-cover'),
+    assembly = find('.md-assembly');
+  const plan = find<HTMLCanvasElement>('#md-plan');
+  const canvas = find<HTMLCanvasElement>('#md-metal');
+  const scrollToPart = (el: HTMLElement) => {
+    el.tabIndex = -1;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ behavior: motion.matches ? 'instant' : 'smooth', block: 'start' });
+  };
+  let scene: ReturnType<(typeof import('./meridian'))['buildInstrument']> | undefined;
+  let view: Setting = { tool, setup: { ...o }, sign: 1 };
+  let exploded = false,
+    contours = false,
+    hasFailed = false,
+    signature = '',
+    lastTool = -1;
+  const onFallback = () => {
+    hasFailed = true;
+    assembly.classList.remove('is-three', 'is-open');
+    state('explode').hidden = true;
+    planar(plan, view);
+    find('.md-motion-note').textContent = '';
+  };
+  state('explode').hidden = true;
+  const fieldRoot = find('#field');
+  const relief = mountRelief(
+    fieldRoot,
+    act,
+    (i) => {
+      stop();
+      step(i);
+    },
+    timers.signal,
+  );
+  let scrollTick = 0;
+  const follow = () => {
+    scrollTick = 0;
+    const rect = cover.getBoundingClientRect();
+    relief.scroll(Math.min(1, Math.max(0, 1 - rect.top / Math.max(1, window.innerHeight))));
+    scene?.scroll(Math.min(1, Math.max(0, -rect.top / Math.max(1, rect.height))));
+  };
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!scrollTick) scrollTick = requestAnimationFrame(follow);
+    },
+    { passive: true, signal: timers.signal },
+  );
+  function updateView() {
+    view = { tool, setup: { ...o }, sign: r?.sign ?? 1, letters: r?.chars };
+    const key = [
+      tool,
+      o.ring,
+      o.angle,
+      o.tier,
+      o.days,
+      o.fraction,
+      o.divisions,
+      o.ratio,
+      view.sign,
+      tool === 6 ? r?.chars.letters.join('') : null,
+    ].join('|');
+    if (key !== signature) {
+      if (scene && !hasFailed) scene.update(view);
+      else planar(plan, view);
+      signature = key;
+    }
+    const name = find('#md-title');
+    if (lastTool !== tool) {
+      name.textContent = names[tool];
+      cover.dataset.kind = ids[tool];
+      find('#md-kind').textContent = kinds[tool];
+      find('#md-no').textContent = title(tool);
+      state('table').setAttribute(
+        'aria-label',
+        names[tool] +
+          (tool === 6 ? ' values' : '. Drag or use arrow keys to adjust, press to see values.'),
+      );
+      if (lastTool >= 0 && !motion.matches)
+        name.animate(
+          [
+            { clipPath: 'inset(0 0 92% 0)', transform: 'translateY(.14em)' },
+            { clipPath: 'inset(0)', transform: 'none' },
+          ],
+          { duration: 390, easing: 'cubic-bezier(.22,.75,.22,1)' },
+        );
+      lastTool = tool;
+    }
+    find('#md-interval').textContent = intervalLabel(minutes);
+    find('#md-chart-name').textContent = market.symbol;
+    if (!sample) {
+      const stamp = find('#md-stamp');
+      stamp.textContent = r ? 'Close · ' + time(r.cutoff).slice(5) + ' UTC' : '';
+      find('#sv-status').title = r ? 'Selected candle close · ' + time(r.cutoff) + ' UTC' : '';
+    }
+    find('#md-chart-status').textContent =
+      (sample ? 'Synthetic' : market.venue) +
+      ' / ' +
+      intervalLabel(minutes) +
+      ' / ' +
+      (freeze || t?.historical ? 'Replay' : 'Closed candles');
+    find('.md-quote').textContent = r ? price(r, r.last.close) : '—';
+    const calc = find('.md-measure'),
+      curr = calc.querySelector('button')?.textContent;
+    const label =
+      tool === 2
+        ? 'Cycle date · UTC'
+        : tool === 6
+          ? 'Pythagorean / Chaldean'
+          : 'Calculated level · ' + market.symbol.split('/')[1];
+    const amount = r ? headline(r, tool) : '—';
+    const pct =
+      r && r.levels[tool] !== null
+        ? D(r.levels[tool]!).minus(r.last.close).div(r.last.close).times(100)
+        : null;
+    calc.innerHTML = `<div class="sv-result"><span>${esc(label)}</span><button type="button" class="${amount.length > 14 ? 'md-long md-very-long' : amount.length > 10 ? 'md-long' : ''}" data-sv-act="why" aria-label="Explain ${esc(amount)}" ${r ? '' : 'disabled'}>${esc(amount)}</button>${pct ? '<small>' + (pct.isPositive() ? '+' : '') + pct.toFixed(2) + '%</small>' : ''}</div>`;
+    relief.update(
+      r,
+      tool,
+      r
+        ? tool === 6
+          ? r.chars.letters.join('').slice(0, 12)
+          : controls[tool] + ' ' + setupText(r, o, tool)
+        : 'Inputs',
+      amount,
+      minutes,
+      t?.bars.length ?? 0,
+    );
+    find('.md-summary').textContent = r
+      ? readingText(r, o, tool)
+      : 'Select a market or open the example to start.';
+    if (curr && curr !== amount && !motion.matches)
+      calc.querySelector('button')!.animate(
+        [
+          { transform: 'translateY(.1em)', opacity: 0.5 },
+          { transform: 'none', opacity: 1 },
+        ],
+        { duration: 210, easing: 'ease-out' },
+      );
+    const previous = host.querySelector<HTMLButtonElement>('.sv-adjust button:focus')?.dataset.svAct;
+    find('.sv-adjust').innerHTML =
+      control('less', 'minus', 'Previous ' + controls[tool]) +
+      button(
+        'edit',
+        '<span>' +
+          (tool === 6 ? 'Change name' : controls[tool]) +
+          '</span><b>' +
+          (r ? (tool === 6 ? r.chars.letters.join('').slice(0, 10) : setupText(r, o, tool)) : '—') +
+          '</b>',
+      ) +
+      control('more', 'plus', 'Next ' + controls[tool]);
+    state('less').disabled = state('more').disabled = !r || tool === 6;
+    if (previous)
+      find<HTMLButtonElement>('.sv-adjust button[data-sv-act="' + previous + '"]')?.focus({
+        preventScroll: true,
+      });
+    for (const item of host.querySelectorAll<HTMLButtonElement>(
+      '.md-cover [data-sv-act=edit], .sv-picture',
+    ))
+      item.disabled = !r;
+    for (const id of ['contours', 'candlesview'])
+      state(id).setAttribute('aria-pressed', String(contours === (id === 'contours')));
+    find('#md-lines').hidden = !contours;
+  }
+  async function load3D() {
+    try {
+      const { buildInstrument } = await import('./meridian');
+      if (timers.signal.aborted) return;
+      scene = buildInstrument(canvas, view, onFallback);
+      if (!hasFailed) {
+        assembly.classList.add('is-three');
+        state('explode').hidden = false;
+        follow();
+      }
+      void document.fonts.ready.then(() => {
+        if (!timers.signal.aborted && !hasFailed) scene?.update(view);
+      });
+    } catch {
+      if (!timers.signal.aborted) onFallback();
+    }
+  }
+  const observeDial = new IntersectionObserver(
+    (entries) => {
+      if (entries[0].isIntersecting) {
+        observeDial.disconnect();
+        void load3D();
+      }
+    },
+    { rootMargin: '0px 0px 48px 0px' },
+  );
+  observeDial.observe(assembly);
+  document
+    .querySelector('[data-return-dial]')
+    ?.addEventListener('click', () => act('home'), { signal: timers.signal });
   const hide = () => dialog.close();
   const message = (s: string) => {
     const n = find('#sv-form-error') || find('#sv-note');
@@ -409,6 +655,7 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
   const stop = () => {
     window.clearInterval(autoplay);
     autoplay = 0;
+    relief.play(false);
     state('play').innerHTML = glyph('play');
     state('play').setAttribute('aria-label', 'Play replay');
   };
@@ -447,22 +694,51 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
       230,
       Math.max(12, Math.floor((width / (width < 570 ? 8 : 10)) * Math.pow(1.45, zoom))),
     );
-    plotEl.innerHTML = plot(r, o, { width, height, size, tool, focus, compare, fit, extra: active });
+    plotEl.innerHTML = plot(r, o, {
+      width,
+      height,
+      size,
+      tool,
+      focus,
+      compare,
+      fit,
+      contours,
+      extra: active,
+    });
     find('figcaption').textContent = Math.min(size, r.b.length) + ' closed candles · UTC';
     ohlc(k);
   }
+  // The exact SVG candle view is expensive to rebuild mid-scrub.
+  // Refresh it on approach, and eagerly for all visible edits.
+  let chartInView = false,
+    needGraph = false;
+  const nearChart = new IntersectionObserver(
+    ([entry]) => {
+      chartInView = entry.isIntersecting;
+      if (chartInView && needGraph) {
+        graph();
+        needGraph = false;
+      }
+    },
+    { rootMargin: '240px' },
+  );
+  nearChart.observe(plotEl);
   const ro = new ResizeObserver(graph);
   ro.observe(plotEl);
   function changed(act: string) {
-    const prev = host.querySelector<HTMLButtonElement>('button:focus')?.dataset.svAct;
+    const focused = host.querySelector<HTMLButtonElement>('button:focus');
+    const prev = focused?.dataset.svAct;
+    const withinGuide = focused?.closest('.sv-guide');
+    const previousIndex =
+      withinGuide && focused ? Array.from(withinGuide.querySelectorAll('button')).indexOf(focused) : -1;
     find('.sv').classList.toggle('focused', focus);
     state('focus').setAttribute('aria-pressed', String(focus));
     state('compare').setAttribute('aria-pressed', String(compare));
-    names.forEach((n, i) => state('tool-' + i).setAttribute('aria-pressed', String(i === tool)));
+    names.forEach((_, i) => {
+      state('tool-' + i).setAttribute('aria-pressed', String(i === tool));
+      state('select-' + i).setAttribute('aria-pressed', String(i === tool));
+    });
     if (sample) find('h1').textContent = names[tool];
-    const pair = market.symbol.split('/')[0];
-    find('#sv-coin').textContent =
-      ({ BTC: '₿', ETH: 'Ξ', SOL: 'S', XAU: 'Au' } as Record<string, string>)[pair] || pair.slice(0, 1);
     find('#sv-pair').textContent = market.symbol;
     if (!sample) {
       field('sv-interval').value = String(minutes);
@@ -492,10 +768,14 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
     });
     if (!t) {
       r = undefined;
-      find('#sv-last').innerHTML = '';
+      updateView();
+      find('#sv-last').innerHTML =
+        tool === 6
+          ? '<a href="#/numerology">Open Numerology ↗</a>'
+          : '<a href="#/demo/' + ids[tool] + '">Open offline example ↗</a>';
       find('#sv-time').textContent = 'UTC';
       find('.sv-guide').innerHTML =
-        `<div class="sv-guide-name">${emblem(tool)}<h2>${names[tool]}</h2></div><div class="sv-empty"><p>${kinds[tool]}</p><a href="#/demo/${ids[tool]}">Try the synthetic example</a></div>`;
+        `<div class="md-ledger-name">${emblem(tool)}<h2>${names[tool]}</h2></div><div class="sv-empty"><p>${kinds[tool]}</p><a href="#/demo/${ids[tool]}">Try the synthetic example</a></div>`;
       plotEl.innerHTML =
         '<div class="sv-empty"><div class="sv-orbit" aria-hidden="true">' +
         instrument(readSeven(lesson, 74, defaults()), defaults(), tool) +
@@ -512,6 +792,7 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
     k = Math.min(k, t.bars.length - 1);
     const next = readSeven(t, k, o);
     r = next;
+    updateView();
     range.disabled = false;
     range.max = String(t.bars.length - 1);
     range.value = String(k);
@@ -519,10 +800,11 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
     const prevClose = r.b.at(-2)?.close || r.last.open;
     const pct = D(r.last.close).minus(prevClose).div(prevClose).times(100);
     find('#sv-last').innerHTML =
-      `<strong>${price(r, r.last.close)}</strong><span>${pct.gte(0) ? '+' : ''}${pct.toFixed(2)}%</span>`;
+      `<strong>${price(r, r.last.close)}</strong><span class="${pct.lt(0) ? 'negative' : ''}">${pct.gte(0) ? '+' : ''}${pct.toFixed(2)}%</span>`;
     find('#sv-time').textContent = time(r.cutoff).slice(5) + ' UTC';
     range.setAttribute('aria-valuetext', time(r.cutoff) + ' UTC');
     find('.sv-guide').innerHTML = guide(r, o, tool);
+    find<HTMLButtonElement>('.sv-reading').disabled = false;
     find('.sv-reading').textContent = readingText(r, o, tool);
     find('#sv-basis').textContent = [
       sample ? 'Synthetic' : t.market.venue,
@@ -540,10 +822,17 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
     ].join('  ·  ');
     state('prev').disabled = k === 0;
     state('next').disabled = k === t.bars.length - 1;
-    state('less').disabled = state('more').disabled = tool === 6;
-    graph();
+    for (const n of host.querySelectorAll<HTMLButtonElement>('.md-ledger-adjust .sv-icon'))
+      n.disabled = tool === 6;
+    if (act === 'step' && !chartInView) needGraph = true;
+    else {
+      graph();
+      needGraph = false;
+    }
     if (prev && act && !dialog.open && !document.activeElement?.closest('button:focus'))
-      state(prev)?.focus({ preventScroll: true });
+      (withinGuide?.querySelectorAll('button')[previousIndex] ?? state(prev))?.focus({
+        preventScroll: true,
+      });
     state('fit').setAttribute('aria-pressed', String(fit));
   }
   const update = (data: Tape | undefined, m: Market, span: number) => {
@@ -691,12 +980,55 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
   function act(key: string) {
     const [event, suffix] = key.split('-'),
       i = Number(suffix);
+    if (key === 'dial') {
+      scrollToPart(cover);
+      return;
+    }
+    if (key === 'about') {
+      open(
+        'relief',
+        'Reading the relief',
+        `<p class="sv-lead">The white line connects closing prices on this tape. The mint line marks your calculated price. For Reversal, the vertical line marks the first observed bar on or after the cycle date. Letter values have no price coordinate.</p><p>Each ridge uses a smoother copy of the visible close history. Depth, folds and lighting give these copies their shape. Only the bright center trace carries exact prices. An arrow at the edge means the measurement sits outside the visible range.</p><p>Point to a close or slide a finger across the trace to inspect it. Tap a point to rewind, or move the replay slider. Choose Candles to inspect the high and low and compare the measured price against the wick.</p><div class="sv-buttons">${button('openbars', 'Inspect candles', 'chart', 'sv-strong')}${button('tour', 'Quick tour', 'target')}</div>`,
+      );
+      return;
+    }
+    if (key === 'openbars') {
+      hide();
+      act('chart');
+      return;
+    }
+    if (key === 'home') {
+      scrollToPart(document.querySelector('.masthead')!);
+      return;
+    }
+    if (key === 'chart') {
+      scrollToPart(find('.md-market'));
+      return;
+    }
+    if (key === 'explode') {
+      exploded = !exploded;
+      scene?.explode(exploded);
+      assembly.classList.toggle('is-open', exploded);
+      state('explode').setAttribute('aria-pressed', String(exploded));
+      find('.md-explode span').textContent = exploded ? 'Assemble' : 'Explode';
+      find('.md-motion-note').textContent = exploded
+        ? '01  Pointer   /   02  Scale   /   03  Plate   /   04  Case'
+        : '';
+      return;
+    }
+    if (key === 'contours' || key === 'candlesview') {
+      contours = key === 'contours';
+      updateView();
+      graph();
+      return;
+    }
     if (key === 'dismiss') {
       hide();
       return;
     }
     if (key === 'research') {
-      document.querySelector('.lt-mast')?.scrollIntoView();
+      const mast = document.querySelector<HTMLElement>('.lt-mast');
+      if (mast) scrollToPart(mast);
       return;
     }
     if (event === 'tf') {
@@ -707,13 +1039,17 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
       }
       return;
     }
-    if (event === 'tool') {
+    if (event === 'tool' || event === 'select') {
+      if (i === 6 && !t) {
+        window.location.hash = '/numerology';
+        return;
+      }
       tool = i;
       group = 0;
       fit = false;
       focus = false;
       changed('tool');
-      if (!t && i === 6) location.hash = '#/numerology';
+
       return;
     }
     if (event === 'unwatch') {
@@ -768,7 +1104,9 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
           document.getElementById('lt-card')?.click();
           return;
         }
-        void capture(r, o, tool, readingText(r, o, tool), active).catch((e) => notice(e.message));
+        void capture(r, o, tool, readingText(r, o, tool), active, contours).catch((e) =>
+          notice(e.message),
+        );
         return;
       case 'ask':
         ask(r);
@@ -795,6 +1133,7 @@ ${esc(market.symbol)}</textarea></label><div class="sv-buttons"><button type="su
           `<p class="sv-lead">Start with a candle. Measure one thing. Check the next close.</p>
       <div class="sv-proof">${emblem(4)}<div><b>Choose your starting point</b><p>Auto uses a closing swing after two later bars confirm it. A ring marks the anchor. Choose Compare anchors to pin another swing.</p></div></div>
       <div class="sv-proof">${emblem(3)}<div><b>Choose a tool with 1–7</b><p>Drag its dial sideways or use − and +. The bright tag is the calculated level. The pale tag is the close. Fit brings a distant level into view.</p></div></div>
+      <div class="sv-proof">${emblem(1)}<div><b>Read the contours</b><p>Choose Contours to trace the close in white against 2–48 bar moving averages. Short windows turn first. Choose Candles to see the wick range again.</p></div></div>
       <div class="sv-proof">${emblem(2)}<div><b>Reveal one bar at a time</b><p>Tap any candle to rewind. Press play to advance, or use the slider. The circular arrow restores the current chart and automatic inputs.</p></div></div>
       <p>Explain shows the math. Press / to ask a question. Candle overlap alone cannot establish a trading edge.</p>
       <div class="sv-buttons">${button('ask', 'Ask CYPHR', 'ask', 'sv-strong')}${button('why', 'Explain this level', 'layers')}</div>`,
@@ -918,6 +1257,7 @@ ${esc(market.symbol)}</textarea></label><div class="sv-buttons"><button type="su
           return;
         }
         if (k >= t.bars.length - 1) step(Math.max(0, k - 44));
+        relief.play(true);
         state('play').innerHTML = glyph('pause');
         state('play').setAttribute('aria-label', 'Pause replay');
         autoplay = window.setInterval(() => step(k + 1), 600);
@@ -928,7 +1268,11 @@ ${esc(market.symbol)}</textarea></label><div class="sv-buttons"><button type="su
           c = (x: number, n: number) => (x + d + n) % n;
         if (tool === 0) o.tier = c(o.tier, 7);
         if (tool === 1) o.angle = Math.max(-360000, Math.min(360000, o.angle + d * 22.5));
-        if (tool === 2) o.days = dayCounts[c(dayCounts.indexOf(o.days), dayCounts.length)];
+        if (tool === 2)
+          o.days =
+            d > 0
+              ? (dayCounts.find((day) => day > o.days) ?? dayCounts[0])
+              : ([...dayCounts].reverse().find((day) => day < o.days) ?? dayCounts.at(-1)!);
         if (tool === 3) o.ring = Math.min(100000, Math.max(-100000, o.ring + d));
         if (tool === 4) o.ratio = c(o.ratio, 7);
         if (tool === 5) o.fraction = c(o.fraction, o.divisions + 1);
@@ -1024,7 +1368,13 @@ ${esc(market.symbol)}</textarea></label><div class="sv-buttons"><button type="su
   let skipClick = false;
   host.addEventListener('pointerdown', (e) => {
     skipClick = false;
-    if (!e.isPrimary || e.button !== 0 || tool === 6 || !(e.target as Element).closest('.sv-picture'))
+    if (
+      !t ||
+      !e.isPrimary ||
+      e.button !== 0 ||
+      tool === 6 ||
+      !(e.target as Element).closest('.sv-picture')
+    )
       return;
     drag = { start: e.clientX, id: e.pointerId, moved: false };
   });
@@ -1159,9 +1509,17 @@ ${esc(market.symbol)}</textarea></label><div class="sv-buttons"><button type="su
     if (sample) return;
     lastStatus = s;
     const state = find('#sv-status');
-    const msg = freeze || t?.historical ? 'Replay' : s === 'Candles current' ? 'Live' : s;
+    const msg =
+      freeze || t?.historical
+        ? 'Replay'
+        : s === 'Candles current'
+          ? t
+            ? 'Live'
+            : 'Loading closed candles'
+          : s;
     if (state.textContent !== msg) state.textContent = msg;
     state.dataset.live = String(msg === 'Live');
+    find('.rf-empty span').textContent = msg + ' · ' + market.symbol;
     const label = find('#sv-loading');
     if (label)
       label.textContent =
@@ -1179,6 +1537,10 @@ ${esc(market.symbol)}</textarea></label><div class="sv-buttons"><button type="su
       stop();
       ro.disconnect();
       timers.abort();
+      observeDial.disconnect();
+      nearChart.disconnect();
+      scene?.dispose();
+      cancelAnimationFrame(scrollTick);
       watch.dispose();
       serial++;
       stopVoice?.();

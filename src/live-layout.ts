@@ -29,7 +29,7 @@ export function liveLayout(m: Market, minutes: number) {
     })
     .join('');
   return `<div class="lt-desk">
-  <div id="seven"></div><header class="lt-mast">
+  <div id="seven"></div><header class="lt-mast"><div class="md-research"><span>Market research</span><button type="button" data-return-dial>Back to Relief ${icon('upRight',18)}</button></div>
     <div class="lt-identity"><p id="lt-source"></p><h1 id="lt-instrument">${esc(instrumentName(m))}</h1><div class="lt-ident-line"><strong id="lt-symbol"></strong><span id="lt-frame"></span></div></div>
     <div class="lt-price-block"><p id="lt-price-label">Venue quote</p><strong id="lt-quote">Waiting</strong><p id="lt-quote-utc"></p></div>
   </header>

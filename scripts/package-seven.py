@@ -8,7 +8,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 root = Path(__file__).resolve().parents[1]
 out = root / 'release'
 proof = Path(os.environ.get('CYPHR_QA_PROOF', root / 'proof/core-seven')).resolve()
-prefix = 'CYPHR-Core-Seven-3.0.0'
+prefix = 'CYPHR-Meridian-4.0.0'
 web = out / (prefix + '-DEPLOY.zip')
 full = out / (prefix + '.zip')
 source = out / (prefix + '-Source.zip')
@@ -27,7 +27,7 @@ subprocess.run(['git', 'archive', '--format=zip', '--prefix=cyphr-toolkit/', '-o
                cwd=root, check=True)
 items = [
     (root / 'START-HERE.md', 'START-HERE.md'),
-    (root / 'CYPHR-Master-Prompt-v7.md', 'CYPHR-Master-Prompt-v7.md'),
+    (root / 'CYPHR-Master-Prompt-v8.md', 'CYPHR-Master-Prompt-v8.md'),
     (out / 'CYPHR-53-Methods.md', 'CYPHR-53-Methods.md'),
     (out / 'CYPHR-Preview.html', 'CYPHR-Preview.html'),
     (out / 'CYPHR-GRATICULE.html', 'CYPHR-GRATICULE.html'),

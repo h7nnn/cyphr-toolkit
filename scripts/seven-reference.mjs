@@ -5,7 +5,7 @@ import { methods, calculate, defaultsFor, workspaceGroups } from '../src/catalog
 const lines = [
   '# CYPHR · 53 research methods',
   '',
-  'Edition 3.0.0 · Generated with the shipped decimal engine',
+  'Edition 4.0.0 · Generated with the shipped decimal engine',
   '',
   'Open Methods and search the title or the short ID. Choose Workspace to edit a construction or Sourcebook to inspect the convention. The first seven chart tools have a separate shorter path in the quick start. Numerology stays outside the 53 market studies.',
   '',

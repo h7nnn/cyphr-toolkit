@@ -2,7 +2,7 @@
 
 ## Follow the same number through the product
 
-The chart, dial, formula trace, table, local question and 4K image all reference one reading. That reading has a market, an interval, a closed candle, an anchor, an optional scale and an explicit set of controls. On the example, the owner can choose method 04 and open Explain to see each contributor to the price.
+Open the synthetic BTC lesson. With **Square of 9** selected, choose the mint **69,169.00** tag on **Relief**. The explanation lists the calculations that reach this price. Relief, Candles and Instrument share one replay cursor. The formula, table, local answers and 4K plate use the same market, interval, candle and settings.
 
 | Measurement | Substitution | Result |
 | --- | --- | --- |
@@ -20,23 +20,26 @@ The fixture uses 96 deliberately generated four-hour bars. Index 74 is the start
 
 ## Interpret the drawing
 
-* An open ring identifies the anchor. A mint rule leads to the selected calculation. The pale tag marks the close. A dashed comparison identifies an alternative. Narrow gaps between price tags are expanded for readability. Read the exact horizontal level where it meets the plotted series.
+* **Relief** traces closing prices in white. The electric mint rule marks the selected price level. An arrow indicates a result outside the displayed range. Reversal gives a date and Numerology gives two letter totals after reduction. Neither adds a price level.
+* **Candles** shows the range of each bar. The open ring identifies the anchor. A dashed comparison marks an alternative. Closely spaced tags move apart for legibility. Read each horizontal line where it meets the series.
 * The 1×1 ray describes price per observed bar. Its screen angle varies with zoom. A fan ratio of 2×1 moves twice that unit. The reciprocal Atelier price table answers a different question. It is included in the angle table with its ordering labelled.
 * The Fan Box overlays a grid on the current viewport with horizontal lines at equal price fractions. The diagonal guides visualize the box. Use Gann Angles to measure price per bar. Use a fixed period when comparing different viewports.
 * A date counts elapsed UTC days. A projected day on a weekend may correspond to a later observed session. Anniversary tables clamp the original day to the end of a shorter month. Linear zones assume one calendar day per degree, a house convention. Day counts cannot identify the direction of price.
 * The symbolic paths trace letter values from 1 to 9. The two reductions stop at 11, 22 and 33. Names are A–Z after normalization. Paste a batch from Table. A name entered in a named study is saved with that study in this browser.
 
-## Deliberate visual choices
+## Inspect one observation
 
-The wide instrument uses a black-green field, one-pixel seams and mint highlighting. Dark defaults are #060908 for the chart, #0A0F0E for the instrument panel, #22302C for structure, #A2ABAD for supporting figures, #E7EBEB for primary ink and #69FFD1 for the active measure. Positive candles use #87F6D7 and negative candles use #91A1AB. The OHLC rail and candle table preserve direction without color.
+Point to a close on Relief to inspect the candle. Tap to rewind or use the replay slider. The white SVG trace stays fixed as the mesh moves. Each ridge smooths the visible close history to a different degree. Only the white trace carries closing prices. Depth and lighting have no role in the calculation. Live venue prices appear below in **Market research**, which has its own cutoff.
 
-The selector keys remain in the same order across devices. The dial changes construction for each tool. Drag horizontally in increments or focus it and use the arrow keys. A click opens values. On screens 880 px and narrower the inspector moves below the chart. Under 701 px the market rail breaks into two rows. At narrow widths the seven short labels mean Golden Node, Vibration, Reversal, Square of 9, Gann Angles, Fan Box and Numerology in that order. Screen readers receive the full names.
+Choose **Instrument** to open the brushed silver dial. For tools 1–6, drag horizontally or focus the dial and use the left and right arrow keys. Click the face for a table. **Explode** separates the pointer, scale, plate and case. With WebGL 2 unavailable, a canvas drawing preserves the ridges and a planar dial retains the scale, settings and table.
+
+Choose **Candles** to examine a wick. **Contours** overlays trailing means of 2–48 observed bars on the close. Each curve starts with its first full window. Moving averages and Relief ridges are excluded from overlap counts. The camera uses the chosen Candles or Contours view for the study plate.
 
 ## What the automation can know
 
 1. **Automatic anchor.** A candidate closing swing needs two closes on each side and uninterrupted timestamps. Equal closes form a single run. Confirmation arrives two observations after the run ends. A manual choice has a separate selection time. Before that time the view uses only the previous automatic rule or the example pin.
 2. **Calibration.** Use the absolute price change per observed bar between confirmed opposite swings. Fall back to the 14-bar mean true range when available. The opening price is a temporary anchor while the first swing is pending. Enter a manual value to study a different unit. A manual price or bar count can detach the fan from the visible candle.
-3. **Custom inputs.** An explicit hypothetical value persists while scrubbing until it is cleared. It is an assumption made by the user. It does not enter the automated history test. A price-only combination in Studies recalculates at the cursor and uses a separate absolute tolerance. The headline uses exact agreement. Its family count collapses equivalent signed root shifts. Correlation can still exist across different families.
+3. **Custom inputs.** An explicit hypothetical value persists while scrubbing until it is cleared. It is an assumption made by the user. It does not enter the automated history test. A price-only combination in **Combine** recalculates at the cursor and uses a separate absolute tolerance. The headline uses exact agreement. Its family count collapses equivalent signed root shifts. Correlation can still exist across different families.
 4. **Questions.** A fixed command parser works with no model. Unknown phrasing can use an already available browser LanguageModel to classify the request into permitted actions. Any numbers come from the engine. Image transcription is tentative. Symbol, interval and range are checked against visible history. It never changes prices. Local-only speech returns words for editing. None of these features sends user content to a remote AI endpoint.
 5. **Watches.** An in-page timer selects one of at most twelve rules every 15 seconds. One fresh response can check all matching rules. Data comes from the public Kraken candle endpoint. Stored times advance on completed observations. If the earliest retained bar is later than the next expected bar, the result warns of partial history. A watch can miss periods outside provider history. It has no background or push guarantee.
 6. **Portability.** Named combinations and watch choices use local browser storage. The separate research archive uses IndexedDB. Browser profiles or different origins do not share those records. Use the supported research exports and keep backups. Gold follows the provider-specific limits in the market guide.
@@ -53,6 +56,8 @@ For printed evidence see [Sourcebook](sourcebook.md) and [research notes](atlas-
 | --- | --- |
 | Shared decimal contracts, cursor and groups | `src/core.ts` and `src/seven.ts` |
 | Swing history, manual field selection and scale | `src/live-anchor.ts` and `src/anchor-choice.ts` |
+| Relief mesh, shaders, close trace and controls | `src/relief-surface.ts`, `src/relief.ts`, `src/relief.css` |
+| Perspective, machining and graduations | `src/meridian.ts`, `src/meridian-metal.ts`, `src/meridian-face.ts` |
 | Drawings, instrument and export | `src/seven-art.ts` and `src/seven-print.ts` |
 | Mounted chart, input controls and dialogs | `src/seven-view.ts` and `src/seven.css` |
 | Command classification and watches | `src/seven-ask.ts` and `src/seven-watch.ts` |
