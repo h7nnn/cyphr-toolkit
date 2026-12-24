@@ -30,7 +30,7 @@ jobs:
           cp release/*.zip release/*.html release/CYPHR-53-Methods.md CYPHR-Master-Prompt-v8.md START-HERE.md artifacts/
           cd artifacts
           sha256sum *.zip *.html *.md > SHA256SUMS.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: core-seven
           path: artifacts/
