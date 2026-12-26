@@ -106,6 +106,17 @@ try {
   console.log(
     'PASS gold quote, six independent native candle windows, same-source silver, 53 method records, local fonts',
   );
+  if (!actual) {
+    const tool = name => page.locator('[data-sv-act="'+name+'"]:visible').first();
+    await tool('surface').click();
+    await page.locator('.field-stage canvas').waitFor();
+    await tool('density').click();
+    assert.match(await page.locator('#sv-dialog-body').innerText(), /Deriv XAU\/USD/);
+    assert.equal(await page.locator('[data-sv-act=section]').count(), 0);
+    await page.locator('.sv-dialog [data-sv-act=candlesview]').click();
+    await page.locator('.sv-plot').waitFor();
+    console.log('PASS in-memory gold surface with no raw section export');
+  }
   await anchorJourney(page,true,actual);
   await page.locator('.lt-inspect summary').click();
   const candle = page.locator('#lt-candle');
@@ -141,7 +152,22 @@ try {
   const pngFile = join(proof, 'gold-setup-card.png');
   await (await png).saveAs(pngFile);
   assert.equal((await readFile(pngFile)).readUInt32BE(16), 2160);
+  if (!actual) {
+    // Reproduce a second choice between the preview close and its asynchronous popstate.
+    await modal.evaluate((d) => {
+      document.addEventListener('atlas-live-location', () => { window.goldBackReceived = true; }, { once: true });
+      d.addEventListener('close', () => document.querySelector('#lt-replay').click(), { once: true });
+    });
+  }
   await modal.locator('[data-x-close]').click();
+  if (!actual) {
+    await page.waitForFunction(() => window.goldBackReceived);
+    assert.equal(await page.locator('#lt-previous').isVisible(), true);
+    assert.match(page.url(), /view=intelligence/);
+    await page.locator('#lt-hide-replay').click();
+    await page.locator('#lt-history').waitFor({ state: 'hidden' });
+    console.log('PASS replay selection during asynchronous gold preview dismissal');
+  }
   const file = page.waitForEvent('download');
   await page.locator('#lt-export').click();
   const payload = await readFile(await (await file).path());

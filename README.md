@@ -3,11 +3,15 @@
 
 [Live chart](https://cyphrlabs.net/) · [Interactive BTC lesson](https://cyphrlabs.net/#/demo) · [Quick start](START-HERE.md) · [Calculation and design guide](docs/core-seven.md) · [Master build prompt v7](CYPHR-Master-Prompt-v7.md)
 
-Seven instruments share one candle chart. Use **1–7** to move from Golden Node through Numerology, **/** to ask for a drawing and **?** for the quick tour. Rewind the chart to see what was known at each close. Inspect a calculation with **Explain**. **Table** and the dial reveal the full set of values. Use the bell to watch Kraken levels while the current Live desk is visible. Optional on-device language, speech and image features depend on the browser. Every measurement is also available through direct controls.
+**Chart** opens a close-density surface on the active local CSV study or a labelled synthetic BTC lesson. Drag to rotate, pin a sample and choose **Replay here** to recalculate through that close. Switch to **Candles** for the price axis, wick tests and fan geometry. Open **Live** for market data.
+
+[Surface guide and formula](docs/close-field.md) · [Calculation checks](docs/verification-seven.md) · [Audit and compare experiments](docs/evidence.md#compare-a-saved-run-with-the-current-rules) · [Method origins](docs/method-provenance.md) · [Competitive research](docs/competitive-research.md)
+
+Seven instruments share one reading. Use **1–7** to move from Golden Node through Numerology, **/** to ask for a drawing and **?** for the quick tour. Rewind the chart to see what was known at each close. Inspect a calculation with **Explain**. **Table** and the dial reveal the full set of values. Use the bell to watch Kraken levels while the current Live desk is visible. Optional on-device language, speech and image features depend on the browser. Every measurement is also available through direct controls.
 
 Try the lesson. Start with **04 Square of 9**. Four tools meet at 69,169.00, but two use the same formula. The high missed that level by 6.50. Press **5** and advance one bar to see just the fan move to 69,181.50. These are synthetic teaching bars.
 
-The research desk remains available below the chart. Its independent report displays its own market cutoff. Use **Studies** next to Ask CYPHR to combine chart tools. The navigation bar’s **Studies** opens the broader research archive.
+On Live the research desk remains available below the chart. Its independent report displays its own market cutoff. Use **Combine** next to Ask CYPHR to combine chart tools. The navigation bar’s **Studies** opens the broader research archive.
 
 The Live desk opens in Auto. **Choose anchor** selects any loaded, completed candle, its OHLC field and the direction of the fan. **Restore Auto** hands that timeframe back to the closing-swing rule. The close brief, anchor history, time and price calendar, scale comparison, price-zone map and blind replay are available on the same desk.
 
@@ -74,6 +78,9 @@ npm run test:atlas
 npm run test:live
 npm run test:gold
 npm run test:seven
+npm run test:surface
+npm run benchmark:surface
+npm run benchmark:evidence
 npm run reference
 node scripts/atlas-performance.mjs
 node scripts/demo.mjs

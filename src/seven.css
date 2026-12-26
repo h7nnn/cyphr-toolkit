@@ -1,17 +1,17 @@
 /* Core Seven. Reading surfaces inherit the user's contrast and type preferences. */
 :root[data-theme='dark'] {
-  --desk: #060908;
-  --panel: #0d1211;
-  --deeper: #080d0c;
-  --rule: #26332f;
-  --edge: #566761;
-  --ink: #e7ebeb;
-  --muted: #a2abad;
-  --accent: #69ffd1;
-  --brass: #69ffd1;
+  --desk: #060607;
+  --panel: #111113;
+  --deeper: #09090a;
+  --rule: #28282b;
+  --edge: #5e6065;
+  --ink: #f1f1f2;
+  --muted: #acadb2;
+  --accent: #c5ff51;
+  --brass: #c5ff51;
 }
 :root[data-theme='dark'] .masthead {
-  background: #060908;
+  background: #060607;
   border-bottom: 1px solid var(--rule);
 }
 :root[data-theme='dark'] .nav-main a[aria-current] {
@@ -22,8 +22,8 @@
   height: 2px;
 }
 :root[data-theme='dark'] .mast-actions .search-btn {
-  border-color: #36403e;
-  background: #0d1211;
+  border-color: #333338;
+  background: #111113;
 }
 :root[data-theme='dark'] .mast-actions .search-btn:hover {
   border-color: var(--accent);
@@ -35,14 +35,14 @@
   outline-color: var(--accent);
 }
 :root[data-theme='dark'] .lt-desk {
-  --anchor-paper: #111a17;
-  --anchor-gold: #69ffd1;
+  --anchor-paper: #131416;
+  --anchor-gold: #c5ff51;
 }
 :root[data-theme='dark'] .brand-sub {
   color: var(--accent);
 }
 body:has(.sv) {
-  --gutter: clamp(18px, 3.6vw, 80px);
+  --gutter: clamp(18px, 2.6vw, 70px);
 }
 body:has(.sv) :is(main, .mast-inner, .app-footer) {
   max-width: 1850px;
@@ -57,7 +57,7 @@ body:has(.sv) .mast-inner .brand {
   gap: 8px;
 }
 body:has(.sv) .brand .brandmark {
-  width: 62px;
+  width: 73px;
 }
 body:has(.sv) .brand-sub {
   font-size: 9px;
@@ -80,9 +80,9 @@ body:has(.sv) .mast-actions .search-btn {
   isolation: isolate;
 }
 :root[data-theme='dark'] .sv {
-  --metal: #a2abad;
-  --hair: #22302c;
-  --fig: #0a0f0e;
+  --metal: #acadb2;
+  --hair: #28292c;
+  --fig: #0e0e10;
 }
 .sv :where(button, a, select) {
   transition:
@@ -165,7 +165,7 @@ body:has(.sv) .mast-actions .search-btn {
   min-width: 0;
 }
 .sv-top {
-  height: 88px;
+  height: 79px;
   gap: clamp(12px, 1.6vw, 32px);
 }
 .sv-pair {
@@ -208,7 +208,7 @@ body:has(.sv) .mast-actions .search-btn {
   white-space: nowrap;
 }
 .sv-last strong {
-  font: 550 clamp(22px, 2.05vw, 38px) / 1 var(--display);
+  font: 530 clamp(22px, 2.05vw, 38px) / 1 var(--sans);
   letter-spacing: -0.048em;
 }
 .sv-last span {
@@ -258,7 +258,7 @@ body:has(.sv) .mast-actions .search-btn {
   background: var(--shine);
 }
 .sv-source strong {
-  color: var(--shine);
+  color: var(--ink);
 }
 .sv-utility {
   gap: 5px;
@@ -276,7 +276,7 @@ body:has(.sv) .mast-actions .search-btn {
 .sv-grid {
   border: 1px solid var(--hair);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(307px, 24.6vw, 416px);
+  grid-template-columns: minmax(0, 1fr) clamp(310px, 23.2vw, 420px);
   grid-template-rows: minmax(0, 1fr) auto auto;
 }
 .sv-grid > * {
@@ -285,7 +285,7 @@ body:has(.sv) .mast-actions .search-btn {
 .sv-canvas {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  min-height: clamp(414px, 53vh, 790px);
+  min-height: clamp(464px, 56vh, 830px);
   background: var(--desk);
 }
 .sv-tools {
@@ -380,12 +380,12 @@ body:has(.sv) .mast-actions .search-btn {
   stroke: var(--quiet);
 }
 :root[data-theme='dark'] .sv-plot .rise {
-  fill: #87f6d7;
-  stroke: #87f6d7;
+  fill: #eceef4;
+  stroke: #eceef4;
 }
 :root[data-theme='dark'] .sv-plot .fall {
-  fill: #91a1ab;
-  stroke: #91a1ab;
+  fill: #727681;
+  stroke: #727681;
 }
 .sv-plot .series rect {
   stroke: none;
@@ -421,7 +421,7 @@ body:has(.sv) .mast-actions .search-btn {
 }
 .sv-transport {
   border-top: 1px solid var(--hair);
-  height: 52px;
+  height: 48px;
   padding: 0 13px;
   gap: 2px;
 }
@@ -561,7 +561,7 @@ body:has(.sv) .mast-actions .search-btn {
   overflow-wrap: anywhere;
   max-width: 100%;
   color: var(--shine);
-  font: 620 clamp(32px, 3.1vw, 54px) / 1.2 var(--display);
+  font: 510 clamp(32px, 3vw, 54px) / 1.2 var(--sans);
   letter-spacing: -0.048em;
   padding: 4px 0;
 }
@@ -626,16 +626,16 @@ body:has(.sv) .mast-actions .search-btn {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  font-size: clamp(11px, 0.85vw, 15px);
+  font-size: clamp(12px, 0.91vw, 15px);
   font-weight: 550;
   color: var(--metal);
 }
 .sv-symbol {
-  height: 33px;
-  width: 33px;
+  height: 42px;
+  width: 42px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.35;
+  stroke-width: 1.12;
 }
 .sv-symbol .solid {
   fill: currentColor;
@@ -651,7 +651,7 @@ body:has(.sv) .mast-actions .search-btn {
   border-left: 1px solid var(--hair);
 }
 .sv-strip button[aria-pressed='true'] {
-  background: var(--ghost);
+  background: color-mix(in srgb,var(--desk),var(--shine) 5%);
   box-shadow: inset 0 2px var(--shine);
 }
 .sv-strip button[aria-pressed='true'],
@@ -992,7 +992,7 @@ body:has(.sv) .mast-actions .search-btn {
     height: 69px;
   }
   .sv-canvas {
-    min-height: clamp(360px, 53vh, 440px);
+    min-height: clamp(384px, 54vh, 440px);
   }
   .sv-guide {
     padding-block: 9px 15px;
@@ -1026,8 +1026,8 @@ body:has(.sv) .mast-actions .search-btn {
     gap: 6px;
   }
   .sv-strip .sv-symbol {
-    width: 28px;
-    height: 28px;
+    width: 35px;
+    height: 35px;
   }
   .sv-brief {
     padding-block: 9px;
@@ -1183,7 +1183,7 @@ body:has(.sv) .mast-actions .search-btn {
     --gutter: 12px;
   }
   body:has(.sv) .brand .brandmark {
-    width: 44px;
+    width: 50px;
   }
   body:has(.sv) .mast-inner .brand {
     gap: 6px;
@@ -1287,8 +1287,8 @@ body:has(.sv) .mast-actions .search-btn {
     position: static;
   }
   .sv-strip .sv-symbol {
-    height: 25px;
-    width: 25px;
+    height: 29px;
+    width: 29px;
   }
   .sv-guide {
     grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
@@ -1398,7 +1398,7 @@ body:has(.sv) .mast-actions .search-btn {
     margin-inline: 6px 9px;
   }
   .sv-canvas {
-    min-height: clamp(313px, 43svh, 440px);
+    min-height: clamp(332px, 43svh, 482px);
   }
   #sv-drawing {
     inset: 0 2px;

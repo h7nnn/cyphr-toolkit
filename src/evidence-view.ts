@@ -1,6 +1,7 @@
 import { csv, download, esc, grouped, icon } from './html';
 import { readLocalFile } from './import-file';
 import { Decimal } from './core';
+import { changedWindows, pairedVersion, usesLegacyPivotEligibility } from './evidence';
 import type {
   EvidenceDatasetInput,
   EvidenceRecord,
@@ -23,6 +24,7 @@ export interface EvidenceOptions {
 type Mode = 'reversed' | 'tie' | 'local' | 'imported';
 const pageSize = 24;
 const countFormat = (n: number) => Number(n).toLocaleString('en-US');
+const quantity = (n: number, unit: string) => countFormat(n) + ' ' + unit + (n === 1 ? '' : 's');
 const pp = (value: number | null, unit = false) => {
   if (value === null) return 'N/A';
   const rounded = Number(value.toFixed(1));
@@ -83,7 +85,7 @@ function tallies(rec: EvidenceRecord) {
     denom = countFormat(r.eligible);
   const rate = (n: number) =>
     r.eligible
-      ? ((n / r.eligible) * 100).toFixed(1) + '% of eligible windows'
+      ? ((n / r.eligible) * 100).toFixed(1) + (r.eligible === 1 ? '% of one window' : '% of eligible windows')
       : 'No eligible windows';
   return (
     '<div class="ev-tallies">' +
@@ -170,7 +172,9 @@ function matrix(rec: EvidenceRecord, selected: number, page: number) {
   return (
     '<section class="ev-paper" aria-label="Paired replay observations"><div class="ev-paper-head"><span class="ev-kicker">Paired observations</span>' +
     badge(rec.dataset.synthetic ? 'Synthetic' : 'Local OHLC') +
-    '</div><h2>Matched replay</h2>' +
+    '</div><h2>' +
+    (rec.dataset.kind === 'walk-forward' ? 'Walk-forward' : rec.dataset.kind === 'tie' ? 'Tied replay' : 'Matched replay') +
+    '</h2>' +
     tallies(rec) +
     '<div class="ev-matrix-title"><h3>Window map</h3>' +
     pagination +
@@ -191,15 +195,20 @@ function difference(rec: EvidenceRecord) {
   return (
     '<aside class="ev-reading"><span class="ev-kicker">Paired rate difference</span><p class="ev-value">' +
     pp(r.differencePP) +
-    ' <small>pp</small></p><p class="ev-reading-denom">Construction minus the matched baseline across ' +
-    countFormat(r.eligible) +
-    ' eligible windows.</p><div class="ev-verdict"><b>' +
+    ' <small>pp</small></p><p class="ev-reading-denom">Construction minus the fixed matched baseline across ' +
+    quantity(r.eligible, 'eligible window') +
+    '.</p><div class="ev-verdict"><b>' +
     esc(r.status) +
     '</b><p>' +
     esc(r.statusReason) +
-    '</p></div><dl class="ev-dl">' +
-    meta('Paired 95% interval', band(r.interval95)) +
-    meta('Observation horizon', m.settings.horizon + ' bars') +
+    '</p>' +
+    '</div><dl class="ev-dl">' +
+    meta('Fixed pair 95% interval', band(r.interval95)) +
+    (rec.dataset.synthetic
+      ? ''
+      : meta('Verdict comparison', m.comparator.ensembleSeeds.length + '-seed ensemble') +
+        meta('Ensemble 95% interval', band(r.ensembleInterval95))) +
+    meta('Observation horizon', quantity(m.settings.horizon, 'bar')) +
     meta('Tolerance', '±' + m.settings.tolerancePct + '% per level') +
     meta('Fixed comparator seed', m.comparator.fixedSeed) +
     '</dl></aside>'
@@ -213,6 +222,11 @@ function windowDetail(rec: EvidenceRecord, e: EventRow | undefined) {
       w.firstIndex,
       Math.min(w.lastIndex, rec.manifest.folds[w.fold - 1].test[1]) + 1,
     );
+  const resultAt = (obs: Observation | null, bar: number) => {
+    if (!obs) return 'Unavailable';
+    if (obs.touchBars.includes(bar)) return 'Touch';
+    return obs.gapBars.includes(bar) ? 'Gap' : 'No touch';
+  };
   const rows = bars.map((b, i) => [
     i + 1,
     date(b.timestamp),
@@ -220,20 +234,8 @@ function windowDetail(rec: EvidenceRecord, e: EventRow | undefined) {
     grouped(b.high ?? 'N/A'),
     grouped(b.low ?? 'N/A'),
     grouped(b.close ?? 'N/A'),
-    e.method?.touchBars.includes(i + 1)
-      ? 'Touch'
-      : e.method?.gapBars.includes(i + 1)
-        ? 'Gap'
-        : e.method
-          ? 'N/A'
-          : 'Unavailable',
-    e.twin?.touchBars.includes(i + 1)
-      ? 'Touch'
-      : e.twin?.gapBars.includes(i + 1)
-        ? 'Gap'
-        : e.twin
-          ? 'N/A'
-          : 'Unavailable',
+    resultAt(e.method, i + 1),
+    resultAt(e.twin, i + 1),
   ]);
   return (
     '<section class="ev-window"><div class="ev-window-title"><div><span class="ev-kicker">Event ledger</span><h2>Window ' +
@@ -257,14 +259,14 @@ function windowDetail(rec: EvidenceRecord, e: EventRow | undefined) {
       ['Bar', 'Timestamp', 'Open', 'High', 'Low', 'Close', 'Construction', 'Twin'],
       rows,
     ) +
-    '<dl class="ev-facts">' +
-    meta('Pivot or anchor timestamp', date(d.bars[w.anchorIndex]?.timestamp)) +
+    '<dl class="ev-facts ev-coordinates">' +
+    meta('Anchor time', date(d.bars[w.anchorIndex]?.timestamp)) +
     meta('Known through', date(d.bars[w.knownIndex]?.timestamp)) +
     meta(
       'Admissible twin ticks',
       e.bandLow === null ? 'N/A' : grouped(e.bandLow) + ' – ' + grouped(e.bandHigh),
     ) +
-    meta('Raw construction', e.methodRaw ?? 'N/A') +
+    meta('Before tick rounding · up to 50 digits', e.methodRaw ?? 'N/A') +
     meta('Closest to construction', compact(e.method?.minDistance ?? null) + ' ' + d.unit) +
     meta('Closest to twin', compact(e.twin?.minDistance ?? null) + ' ' + d.unit) +
     '</dl></div></details></section>'
@@ -299,8 +301,9 @@ function protocol(rec: EvidenceRecord) {
     '<dl class="ev-facts">' +
     meta('Ensemble difference', pp(r.ensembleDifferencePP, true)) +
     meta('Ensemble 95% interval', band(r.ensembleInterval95)) +
-    meta('Adjusted p', r.holmAdjustedP === null ? 'N/A' : r.holmAdjustedP.toFixed(3)) +
+    meta('Adjusted p', r.holmAdjustedP === null ? 'N/A' : r.holmAdjustedP.toPrecision(4)) +
     meta('Eligible windows', r.eligible) +
+    meta('Discordant fixed pairs', r.discordant) +
     meta('Estimated effective windows', r.effectiveN.toFixed(1)) +
     meta('Estimated time blocks', r.estimatedBlocks.toFixed(1)) +
     meta('Excluded windows', r.excluded) +
@@ -309,21 +312,21 @@ function protocol(rec: EvidenceRecord) {
       'Mean first-touch bar, construction',
       r.methodMeanLatency === null
         ? 'N/A'
-        : r.methodMeanLatency.toFixed(2) + ' over ' + r.methodTouches + ' touched windows',
+        : r.methodMeanLatency.toFixed(2) + ' over ' + quantity(r.methodTouches, 'touched window'),
     ) +
     meta(
       'Mean first-touch bar, twin',
       r.twinMeanLatency === null
         ? 'N/A'
-        : r.twinMeanLatency.toFixed(2) + ' over ' + r.twinTouches + ' touched windows',
+        : r.twinMeanLatency.toFixed(2) + ' over ' + quantity(r.twinTouches, 'touched window'),
     ) +
     meta(
       'Mean distance, construction',
-      compact(r.methodMeanDistance) + ' ' + d.unit + ' over ' + r.eligible + ' windows',
+      compact(r.methodMeanDistance) + ' ' + d.unit + ' over ' + quantity(r.eligible, 'window'),
     ) +
     meta(
       'Mean distance, twin',
-      compact(r.twinMeanDistance) + ' ' + d.unit + ' over ' + r.eligible + ' windows',
+      compact(r.twinMeanDistance) + ' ' + d.unit + ' over ' + quantity(r.eligible, 'window'),
     ) +
     '</dl>';
   const candidates =
@@ -338,6 +341,11 @@ function protocol(rec: EvidenceRecord) {
     '</p>' +
     candidates +
     '<dl class="ev-facts">' +
+    meta('Experiment', m.version) +
+    meta('Resampling', m.uncertainty.version) +
+    meta('Tick rule', m.version === pairedVersion
+      ? 'Half-even on the working price. Comparator bounds round inward.'
+      : 'Half-even after the 50-digit trace.') +
     meta('Method', m.method + ' · ' + m.methodVersion) +
     meta('Anchor rule', s.anchorRule) +
     meta('Quote scale / multiplier', s.q + ' / ' + m.quoteMultiplier) +
@@ -352,10 +360,10 @@ function protocol(rec: EvidenceRecord) {
     ' ' +
     esc(m.fit) +
     '</p><p>Boundary purge ' +
-    esc(m.purgeBars) +
-    ' bars. Embargo ' +
-    esc(m.embargoBars) +
-    ' bars.</p>' +
+    quantity(m.purgeBars, 'bar') +
+    '. Embargo ' +
+    quantity(m.embargoBars, 'bar') +
+    '.</p>' +
     tabular(
       'Chronological folds',
       [
@@ -381,7 +389,11 @@ function protocol(rec: EvidenceRecord) {
     esc(m.uncertainty.replicates) +
     ' paired draws. Bootstrap seed ' +
     esc(m.uncertainty.seed) +
-    '.</p><p>For local data, assess at least ' +
+    '.</p>' +
+    (m.version === pairedVersion
+      ? '<p>Each interval needs variation in paired differences within a fold. With no ensemble variation, a p-value is unavailable.</p>'
+      : '<p>Earlier resampling rule. A constant result can produce a zero-width interval and an unreliable p-value.</p>') +
+    '<p>For local data, assess at least ' +
     esc(a.minimumWindows) +
     ' eligible windows, ' +
     esc(a.minimumBlocks) +
@@ -505,6 +517,39 @@ function ledgerCSV(record: EvidenceRecord): string {
     ]),
   ]);
 }
+type Comparison = { saved: EvidenceRecord; current: EvidenceRecord; changes: number[] };
+
+function comparisonBar(record: EvidenceRecord, comparison: Comparison | undefined, pending: boolean, selected: number) {
+  const start = '<section class="ev-comparison" aria-label="Compare scoring rules">';
+  if (!comparison) {
+    if (record.manifest.version === pairedVersion) return '';
+    const pivot = usesLegacyPivotEligibility(record.manifest)
+      ? ' The earlier pivot rule also allowed incomplete bars or gaps before confirmation.'
+      : '';
+    return start + '<div><b>Earlier tick rule</b><p>The saved run rounded prices before selecting ticks.' +
+      pivot + ' Compare ticks and uncertainty on the same observations. The saved run stays intact.</p></div>' +
+      '<button class="ev-button" data-ev="compare" type="button" aria-disabled="' + pending + '">' +
+      (pending ? 'Comparing…' : 'Compare rules') + '</button></section>';
+  }
+  const { saved, current, changes } = comparison;
+  const count = changes.length;
+  const summary = count === 0 ? 'No windows changed' : quantity(count, 'window') + ' changed';
+  const row = (r: EvidenceRecord, label: string, key: string) =>
+    '<button type="button" class="ev-version" data-ev="' + key + '" aria-pressed="' +
+    (r === record) + '"><b>' + label + '</b><span>Construction <strong>' +
+    r.result.methodTouches + ' / ' + r.result.eligible + '</strong></span><span>Baseline <strong>' +
+    r.result.twinTouches + ' / ' + r.result.eligible + '</strong></span></button>';
+  const jump = count && (count > 1 || selected !== changes[0])
+    ? btn('change', count > 1 ? 'Next change' : 'Show change', 'arrow') : '';
+  const uncertainty = current.result.ensembleInterval95 === null && saved.result.ensembleInterval95 !== null
+    ? 'Current rules withhold the ensemble interval and p-value without within-fold variation.' : '';
+  return start + '<div><b>' + summary + '</b><p>Select a rule to inspect or export its ledger.</p>' +
+    (uncertainty ? '<p>' + uncertainty + '</p>' : '') + '</div>' +
+    '<div class="ev-versions" role="group" aria-label="Displayed rule">' +
+    row(saved, 'Saved 1.0', 'saved-rule') + row(current, 'Current 1.1', 'current-rule') +
+    '</div>' + jump + '</section>';
+}
+
 export function mountEvidence(root: HTMLElement, options: EvidenceOptions = {}): () => void {
   let running: Worker | undefined,
     cancelled = false,
@@ -518,6 +563,7 @@ export function mountEvidence(root: HTMLElement, options: EvidenceOptions = {}):
         : options.dataset?.id === saved.dataset.id
           ? 'local'
           : 'imported';
+  let comparison: Comparison | undefined;
   let attached = options.studyRecord ?? (restored === 'local' ? saved : undefined);
   let mode: Mode = restored,
     record: EvidenceRecord | undefined,
@@ -555,7 +601,7 @@ export function mountEvidence(root: HTMLElement, options: EvidenceOptions = {}):
         ['reversed', 'Synthetic matched replay'],
         ['tie', 'Tied synthetic replay'],
         ['local', 'Active dataset'],
-        ...(mode === 'imported' ? [['imported', 'Reproduced experiment']] : []),
+        ...(mode === 'imported' ? [['imported', comparison ? 'Rule comparison' : 'Reproduced experiment']] : []),
       ]
         .map(
           ([k, v]) =>
@@ -578,12 +624,13 @@ export function mountEvidence(root: HTMLElement, options: EvidenceOptions = {}):
           (pending
             ? 'Scoring paired windows…'
             : record
-              ? modeLabel + ' ready. ' + record.result.eligible + ' eligible windows.'
+              ? modeLabel + ' ready. ' + quantity(record.result.eligible, 'eligible window') + '.'
               : ''),
       ) +
       '</div>' +
       (record
-        ? '<div class="ev-split">' +
+        ? comparisonBar(record, comparison, pending, selected) +
+          '<div class="ev-split">' +
           matrix(record, selected, page) +
           difference(record) +
           '</div>' +
@@ -621,8 +668,9 @@ export function mountEvidence(root: HTMLElement, options: EvidenceOptions = {}):
     running = undefined;
     pending = false;
   }
-  function run(job: EvidenceJob) {
+  function run(job: EvidenceJob, baseline?: EvidenceRecord) {
     stop();
+    comparison = undefined;
     const ticket = generation;
     error = '';
     pending = true;
@@ -656,6 +704,22 @@ export function mountEvidence(root: HTMLElement, options: EvidenceOptions = {}):
       running?.terminate();
       running = undefined;
       pending = false;
+      if (baseline) {
+        const current = event.data.record;
+        try {
+          comparison = { saved: baseline, current, changes: changedWindows(baseline, current) };
+        } catch (cause) {
+          fail(cause instanceof Error ? cause.message : 'Could not compare the paired windows.');
+          return;
+        }
+        // A preview never replaces the study's attached experiment.
+        record = current;
+        selected = comparison.changes[0] ?? selected;
+        page = Math.max(0, Math.floor((selected - 1) / pageSize));
+        render();
+        root.querySelector<HTMLElement>('[data-ev="current-rule"]')?.focus({ preventScroll: true });
+        return;
+      }
       record = event.data.record;
       selected = record.result.events[0]?.id ?? 0;
       page = 0;
@@ -695,6 +759,34 @@ export function mountEvidence(root: HTMLElement, options: EvidenceOptions = {}):
       return;
     }
     switch (el.dataset.ev) {
+      case 'compare': {
+        if (!record || pending || record.manifest.version === pairedVersion) break;
+        const { dataset, manifest } = record;
+        if (dataset.kind === 'walk-forward') {
+          run({
+            type: 'walk',
+            dataset: { ...dataset, checksum: dataset.originalChecksum ?? undefined },
+            settings: manifest.settings,
+          }, record);
+        } else {
+          run({ type: 'fixture', mode: dataset.kind === 'tie' ? 'tie' : 'reversed' }, record);
+        }
+        break;
+      }
+      case 'saved-rule':
+      case 'current-rule':
+        if (comparison) {
+          record = el.dataset.ev === 'saved-rule' ? comparison.saved : comparison.current;
+          render();
+        }
+        break;
+      case 'change':
+        if (comparison?.changes.length) {
+          const { changes } = comparison;
+          select(changes.find((id) => id > selected) ?? changes[0], true);
+          root.querySelector('.ev-window')?.scrollIntoView({ block: 'nearest' });
+        }
+        break;
       case 'prev':
         select(Math.max(1, (page - 1) * pageSize + 1));
         break;
@@ -731,6 +823,7 @@ export function mountEvidence(root: HTMLElement, options: EvidenceOptions = {}):
     const t = event.target;
     if (t instanceof HTMLSelectElement && t.dataset.ev === 'mode') {
       mode = t.value as Mode;
+      comparison = undefined;
       stop();
       record = undefined;
       selected = 0;

@@ -1,0 +1,909 @@
+{
+  "schema": "cyphr.evidence/1",
+  "notice": "Decision support only.",
+  "buildHash": "source",
+  "dataset": {
+    "id": "local-1eca4cf41999",
+    "name": "Local dataset",
+    "symbol": "Manual instrument",
+    "unit": "points",
+    "timeframe": "Observed bars",
+    "timezone": "UTC",
+    "adjustment": "Unspecified",
+    "synthetic": false,
+    "kind": "walk-forward",
+    "originalChecksum": null,
+    "checksum": "1eca4cf41999e30fdaf98009107983454cb002b1ef70a0c4bd3150783e9dae99",
+    "bars": [
+      {
+        "timestamp": "2026-01-01T00:00:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:01:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:02:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:03:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:04:00.000Z",
+        "open": "105",
+        "high": "106",
+        "low": "104",
+        "close": "105"
+      },
+      {
+        "timestamp": "2026-01-01T00:05:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:06:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:07:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:08:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:09:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:10:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:11:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:12:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:13:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:14:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:15:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:16:00.000Z",
+        "open": "105",
+        "high": "106",
+        "low": "104",
+        "close": "105"
+      },
+      {
+        "timestamp": "2026-01-01T00:17:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:18:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:19:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:20:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:21:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:22:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:23:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:24:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:25:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:26:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:27:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:28:00.000Z",
+        "open": "105",
+        "high": "106",
+        "low": "104",
+        "close": "105"
+      },
+      {
+        "timestamp": "2026-01-01T00:29:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:30:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:31:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:32:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:33:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:34:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:35:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:36:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:37:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:38:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:39:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:40:00.000Z",
+        "open": "105",
+        "high": "106",
+        "low": "104",
+        "close": "105"
+      },
+      {
+        "timestamp": "2026-01-01T00:42:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:43:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:44:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:45:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:46:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:47:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:48:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:49:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:50:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:51:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:52:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:53:00.000Z",
+        "open": "105",
+        "high": "106",
+        "low": "104",
+        "close": "105"
+      },
+      {
+        "timestamp": "2026-01-01T00:54:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:55:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:56:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:57:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:58:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T00:59:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T01:00:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T01:01:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T01:02:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T01:03:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T01:04:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T01:05:00.000Z",
+        "open": "105",
+        "high": "106",
+        "low": "104",
+        "close": "105"
+      },
+      {
+        "timestamp": "2026-01-01T01:06:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T01:07:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T01:08:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T01:09:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T01:10:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T01:11:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      },
+      {
+        "timestamp": "2026-01-01T01:12:00.000Z",
+        "open": "100",
+        "high": "101",
+        "low": "99",
+        "close": "100"
+      }
+    ]
+  },
+  "manifest": {
+    "schema": "cyphr.experiment/1",
+    "version": "paired-rotation-1.0.0",
+    "method": "continuous-root-rotation",
+    "methodVersion": "root-rotation/1",
+    "engineVersion": "graticule-decimal/1.0",
+    "question": "How often does at least one forward bar touch the upper +90° level, compared with one matched upper level?",
+    "origin": "Gann-derived (modern)",
+    "evidenceKind": "walk-forward",
+    "dataset": {
+      "id": "local-1eca4cf41999",
+      "checksum": "1eca4cf41999e30fdaf98009107983454cb002b1ef70a0c4bd3150783e9dae99",
+      "originalChecksum": null,
+      "symbol": "Manual instrument",
+      "unit": "points",
+      "timezone": "UTC",
+      "timeframe": "Observed bars",
+      "adjustment": "Unspecified",
+      "firstTimestamp": "2026-01-01T00:00:00.000Z",
+      "lastTimestamp": "2026-01-01T01:12:00.000Z"
+    },
+    "settings": {
+      "horizon": 4,
+      "seed": 1729,
+      "anchorRule": "confirmed-high",
+      "tolerancePct": "0.05",
+      "q": "1",
+      "u": "2.5",
+      "tick": "0.01",
+      "expectedStepMinutes": "1"
+    },
+    "orientation": "Positive counterclockwise from east",
+    "methodAngle": "90",
+    "quoteMultiplier": "1",
+    "pricePerBarUse": "Recorded for the study. The price-only construction uses q and m.",
+    "outcome": "Inclusive high–low intersection with a level-specific tolerance band. First touch once per forward window.",
+    "metric": "Anchor windows with a touch / eligible paired anchor windows",
+    "countBasis": "Observed bars after knownAt, first bar numbered 1",
+    "calendar": "Continuous cadence, 1 minutes",
+    "toleranceMode": "percent",
+    "comparator": {
+      "angles": [
+        "45",
+        "135"
+      ],
+      "sides": {
+        "upper": 1,
+        "lower": 0
+      },
+      "spacing": "One upper level per anchor. No interlevel spacing.",
+      "grid": "0.01",
+      "prng": "Mulberry32 / 1 + FNV-1a seed derivation / 1",
+      "seedPolicy": "Hash seed and anchor timestamp. Sample a uniform integer tick by rejection over the closed +45° to +135° band. Both constructions use half-even tick rounding.",
+      "fixedSeed": 1729,
+      "ensembleSeeds": [
+        13,
+        97,
+        211,
+        431,
+        719,
+        1019,
+        1301,
+        1699,
+        2017,
+        2371,
+        2713,
+        3167,
+        3541,
+        3989,
+        4409,
+        4861
+      ]
+    },
+    "folds": [
+      {
+        "id": 1,
+        "train": [
+          0,
+          19
+        ],
+        "validation": [
+          24,
+          31
+        ],
+        "test": [
+          36,
+          47
+        ]
+      },
+      {
+        "id": 2,
+        "train": [
+          0,
+          31
+        ],
+        "validation": [
+          36,
+          43
+        ],
+        "test": [
+          48,
+          59
+        ]
+      },
+      {
+        "id": 3,
+        "train": [
+          0,
+          43
+        ],
+        "validation": [
+          48,
+          55
+        ],
+        "test": [
+          60,
+          71
+        ]
+      }
+    ],
+    "eligibility": "Chronological expanding train and validation. Disjoint forward windows follow confirmation. Incomplete or missing windows are excluded for both arms.",
+    "purgeBars": 4,
+    "embargoBars": 4,
+    "fit": "The rotation, comparator and tolerance are fixed before evaluation. Training and validation partitions use the same fixed conventions.",
+    "uncertainty": {
+      "version": "paired-stationary-block/1",
+      "replicates": 2000,
+      "seed": 73129,
+      "blockRule": "Within each fold, circular stationary blocks with mean length ceil(cuberoot(eligible windows)), minimum 2.",
+      "family": [
+        "upper +90° against the prespecified comparator ensemble"
+      ],
+      "correction": "Holm, two-sided centered paired block bootstrap. One registered construction per experiment.",
+      "adequacy": {
+        "minimumWindows": 80,
+        "minimumBlocks": 12,
+        "minimumFolds": 3,
+        "minimumDiscordant": 8
+      },
+      "decision": "Synthetic data or inadequate held-out coverage returns Insufficient data. Otherwise the paired ensemble interval must exclude zero and the Holm-adjusted p must be below 0.05 for Difference observed within this study."
+    }
+  },
+  "manifestChecksum": "1a03114d892fc7707ff6f381977ad919efc6d4ef11095681daf5e6d6f3a922c8",
+  "windows": [
+    {
+      "id": 1,
+      "fold": 1,
+      "anchorIndex": 40,
+      "knownIndex": 42,
+      "firstIndex": 43,
+      "lastIndex": 46,
+      "exclusion": null
+    },
+    {
+      "id": 2,
+      "fold": 2,
+      "anchorIndex": 52,
+      "knownIndex": 54,
+      "firstIndex": 55,
+      "lastIndex": 58,
+      "exclusion": null
+    },
+    {
+      "id": 3,
+      "fold": 3,
+      "anchorIndex": 64,
+      "knownIndex": 66,
+      "firstIndex": 67,
+      "lastIndex": 70,
+      "exclusion": null
+    }
+  ],
+  "result": {
+    "status": "Insufficient data",
+    "statusReason": "The held-out windows do not meet the registered adequacy rule.",
+    "eligible": 3,
+    "excluded": 0,
+    "gaps": 0,
+    "methodTouches": 0,
+    "twinTouches": 0,
+    "differencePP": 0,
+    "interval95": [
+      0,
+      0
+    ],
+    "ensembleDifferencePP": 0,
+    "ensembleInterval95": [
+      0,
+      0
+    ],
+    "discordant": 0,
+    "effectiveN": 3,
+    "expectedBlockLength": 2,
+    "estimatedBlocks": 1.5,
+    "holmAdjustedP": 1,
+    "methodMeanLatency": null,
+    "twinMeanLatency": null,
+    "methodMeanDistance": "14.5",
+    "twinMeanDistance": "16.126666666666666666666666666666666666666666666667",
+    "ensemble": [
+      {
+        "seed": 13,
+        "touches": 0,
+        "differencePP": 0
+      },
+      {
+        "seed": 97,
+        "touches": 0,
+        "differencePP": 0
+      },
+      {
+        "seed": 211,
+        "touches": 0,
+        "differencePP": 0
+      },
+      {
+        "seed": 431,
+        "touches": 0,
+        "differencePP": 0
+      },
+      {
+        "seed": 719,
+        "touches": 0,
+        "differencePP": 0
+      },
+      {
+        "seed": 1019,
+        "touches": 0,
+        "differencePP": 0
+      },
+      {
+        "seed": 1301,
+        "touches": 0,
+        "differencePP": 0
+      },
+      {
+        "seed": 1699,
+        "touches": 0,
+        "differencePP": 0
+      },
+      {
+        "seed": 2017,
+        "touches": 0,
+        "differencePP": 0
+      },
+      {
+        "seed": 2371,
+        "touches": 0,
+        "differencePP": 0
+      },
+      {
+        "seed": 2713,
+        "touches": 0,
+        "differencePP": 0
+      },
+      {
+        "seed": 3167,
+        "touches": 0,
+        "differencePP": 0
+      },
+      {
+        "seed": 3541,
+        "touches": 0,
+        "differencePP": 0
+      },
+      {
+        "seed": 3989,
+        "touches": 0,
+        "differencePP": 0
+      },
+      {
+        "seed": 4409,
+        "touches": 0,
+        "differencePP": 0
+      },
+      {
+        "seed": 4861,
+        "touches": 0,
+        "differencePP": 0
+      }
+    ],
+    "foldResults": [
+      {
+        "id": 1,
+        "eligible": 1,
+        "excluded": 0,
+        "methodTouches": 0,
+        "twinTouches": 0
+      },
+      {
+        "id": 2,
+        "eligible": 1,
+        "excluded": 0,
+        "methodTouches": 0,
+        "twinTouches": 0
+      },
+      {
+        "id": 3,
+        "eligible": 1,
+        "excluded": 0,
+        "methodTouches": 0,
+        "twinTouches": 0
+      }
+    ],
+    "events": [
+      {
+        "id": 1,
+        "fold": 1,
+        "exclusion": null,
+        "anchor": "105",
+        "timestamp": "2026-01-01T00:40:00.000Z",
+        "methodLevel": "115.50",
+        "methodRaw": "115.49695076595959838322103868052105199073503266345",
+        "twinLevel": "119.35",
+        "bandLow": "110.19",
+        "bandHigh": "120.93",
+        "method": {
+          "firstTouch": null,
+          "touchBars": [],
+          "gapBars": [],
+          "minDistance": "14.5"
+        },
+        "twin": {
+          "firstTouch": null,
+          "touchBars": [],
+          "gapBars": [],
+          "minDistance": "18.35"
+        },
+        "unresolvedOrder": false,
+        "ensembleTouches": 0
+      },
+      {
+        "id": 2,
+        "fold": 2,
+        "exclusion": null,
+        "anchor": "105",
+        "timestamp": "2026-01-01T00:53:00.000Z",
+        "methodLevel": "115.50",
+        "methodRaw": "115.49695076595959838322103868052105199073503266345",
+        "twinLevel": "114.44",
+        "bandLow": "110.19",
+        "bandHigh": "120.93",
+        "method": {
+          "firstTouch": null,
+          "touchBars": [],
+          "gapBars": [],
+          "minDistance": "14.5"
+        },
+        "twin": {
+          "firstTouch": null,
+          "touchBars": [],
+          "gapBars": [],
+          "minDistance": "13.44"
+        },
+        "unresolvedOrder": false,
+        "ensembleTouches": 0
+      },
+      {
+        "id": 3,
+        "fold": 3,
+        "exclusion": null,
+        "anchor": "105",
+        "timestamp": "2026-01-01T01:05:00.000Z",
+        "methodLevel": "115.50",
+        "methodRaw": "115.49695076595959838322103868052105199073503266345",
+        "twinLevel": "117.59",
+        "bandLow": "110.19",
+        "bandHigh": "120.93",
+        "method": {
+          "firstTouch": null,
+          "touchBars": [],
+          "gapBars": [],
+          "minDistance": "14.5"
+        },
+        "twin": {
+          "firstTouch": null,
+          "touchBars": [],
+          "gapBars": [],
+          "minDistance": "16.59"
+        },
+        "unresolvedOrder": false,
+        "ensembleTouches": 0
+      }
+    ]
+  }
+}

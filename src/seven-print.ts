@@ -22,10 +22,10 @@ export async function capture(r: Reading, o: Setup, t: number, reading: string, 
   cv.width = 3840;
   cv.height = 2160;
   const g = cv.getContext('2d')!;
-  const ink = '#e7ebeb',
-    mint = '#69ffd1',
-    gray = '#a2abad';
-  const css = `svg{fill:none;stroke:#394745;--ink:${ink}}text{stroke:none;fill:${gray};font:12px monospace;dominant-baseline:middle;text-anchor:middle}.axis{text-anchor:start}[data-sv-bar]{stroke:none}.sv-plot .rise{fill:#87f6d7;stroke:#87f6d7}.sv-plot .fall{fill:#91a1ab;stroke:#91a1ab}.end{text-anchor:end}.rise,.quote rect{fill:${ink};stroke:${ink}}.fall{fill:#758787;stroke:#758787}.quote text,.target text{fill:#06110d}.level,.before,.current,.ghost{stroke-dasharray:4 5}.volume,.faint{opacity:.45}.tint,.wash{fill:${mint};fill-opacity:.08}.mid,.ray,.current{stroke:#819390}.main-ray,.lit,.level{stroke:${mint}}.solid,.target rect{fill:${mint}}text.lit,.raytag{fill:${mint};stroke:none}.number{font-size:7px}.sv-dial text{font-size:8px}.sv-dial .lit:not(text){stroke:#69ffd1;stroke-width:1.45}.sv-plot text.raytag{paint-order:stroke;stroke:#060908;stroke-width:3px}.sv-plot .grid{stroke:#22302c}.sv-dial .thread{stroke:#69ffd1;opacity:.2}`;
+  const ink = '#f1f1f2',
+    accent = '#c5ff51',
+    gray = '#acadb2';
+  const css = `svg{fill:none;stroke:#394745;--ink:${ink}}text{stroke:none;fill:${gray};font:12px monospace;dominant-baseline:middle;text-anchor:middle}.axis{text-anchor:start}[data-sv-bar]{stroke:none}.sv-plot .rise{fill:#eceef4;stroke:#eceef4}.sv-plot .fall{fill:#727681;stroke:#727681}.end{text-anchor:end}.rise,.quote rect{fill:${ink};stroke:${ink}}.fall{fill:#758787;stroke:#758787}.quote text,.target text{fill:#06110d}.level,.before,.current,.ghost{stroke-dasharray:4 5}.volume,.faint{opacity:.45}.tint,.wash{fill:${accent};fill-opacity:.08}.mid,.ray,.current{stroke:#819390}.main-ray,.lit,.level{stroke:${accent}}.solid,.target rect{fill:${accent}}text.lit,.raytag{fill:${accent};stroke:none}.number{font-size:7px}.sv-dial text{font-size:8px}.sv-dial .lit:not(text){stroke:#c5ff51;stroke-width:1.45}.sv-plot text.raytag{paint-order:stroke;stroke:#060607;stroke-width:3px}.sv-plot .grid{stroke:#28292c}.sv-dial .thread{stroke:#c5ff51;opacity:.2}`;
   const [chart, dial, bat] = await Promise.all([
     vector(
       plot(r, o, {
@@ -68,20 +68,20 @@ export async function capture(r: Reading, o: Setup, t: number, reading: string, 
     g.fillRect(140, y, 3560, 2);
   };
   const m = r.source.market;
-  g.fillStyle = '#060908';
+  g.fillStyle = '#060607';
   g.fillRect(0, 0, 3840, 2160);
   g.drawImage(bat, 126, 85, 205, 116);
-  draw('CYPHR     /     CORE SEVEN', 375, 164, 54);
+  draw('CYPHR TOOLKIT    /    CORE SEVEN', 375, 164, 54);
   draw(
     r.source.demo ? 'SAMPLE  /  SYNTHETIC DATA' : m.venue + '  /  ' + intervalLabel(r.source.minutes),
     2530,
     167,
     46,
-    mint,
+    accent,
   );
   rule(256);
   draw(m.symbol + '   ' + intervalLabel(r.source.minutes), 140, 475, 174, ink, "'Bricolage Grotesque'");
-  draw(names[t], 2630, 447, 98, mint, "'Bricolage Grotesque'");
+  draw(names[t], 2630, 447, 98, accent, "'Bricolage Grotesque'");
   draw(
     'CLOSE   ' +
       pretty(r.last.close, r.dp) +
@@ -117,7 +117,7 @@ export async function capture(r: Reading, o: Setup, t: number, reading: string, 
     145,
     1908,
     42,
-    mint,
+    accent,
   );
   rule(1970);
   draw('CYPHR  3.0    /    DECISION SUPPORT ONLY', 145, 2075, 39, gray);

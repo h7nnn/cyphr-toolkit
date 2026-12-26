@@ -1,5 +1,5 @@
 import { Decimal } from './core';
-import { intervals, price, type Market, type MarketTape, type Trade } from './live-feed';
+import { intervals, price, validReceipt, type Market, type MarketTape, type Trade } from './live-feed';
 import type { Bar } from './data';
 
 export const publicSocket = 'wss://api.derivws.com/trading/v1/options/ws/public';
@@ -50,6 +50,7 @@ export function readGold(
   previousSession = false,
 ): MarketTape {
   const w = quoteWindow(m, minutes, asOf);
+  if (!validReceipt(receipt)) throw Error('Invalid broker receipt time.');
   if (!matchesHistory(input, w, previousSession))
     throw Error('The broker returned a different instrument or candle window.');
   const earliest = w.start - (previousSession ? 14 * 86400 : 0);
@@ -102,7 +103,8 @@ export function brokerQuote(input: unknown, m: Market, receipt: number): Trade |
     typeof t.epoch !== 'number' ||
     !Number.isSafeInteger(t.epoch) ||
     t.epoch < 946684800 ||
-    t.epoch * 1000 > receipt + 10000
+    !validReceipt(receipt) ||
+    t.epoch * 1000 > receipt
   )
     return;
   try {

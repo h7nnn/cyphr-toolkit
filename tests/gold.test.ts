@@ -6,6 +6,7 @@ import {
   byPair,
   cachePayload,
   ending,
+  fresh,
   observedWindow,
   restoreTape,
 } from '../src/live-feed';
@@ -90,6 +91,17 @@ test('gold ticks use venue identity, finite positive price and broker UTC time',
     brokerQuote({ ...msg, tick: { ...msg.tick, quote: -1 } }, gold, cutoff * 1000),
     undefined,
   );
+});
+test('Deriv candles and quotes require a valid receipt at or after the observation', () => {
+  const tick = { msg_type: 'tick', tick: { symbol: 'frxXAUUSD', epoch: cutoff, quote: 3212.41 } };
+  assert.equal(brokerQuote(tick, gold, cutoff * 1000 - 1), undefined);
+  assert.equal(brokerQuote(tick, gold, NaN), undefined);
+  assert.throws(() => readGold(response(), gold, 15, cutoff, NaN), /clock|receipt/);
+});
+test('a preceding-session response cannot be current even if it arrives promptly', () => {
+  const t = tape();
+  assert.equal(fresh(t, t.receivedAt), true);
+  assert.equal(fresh({ ...t, previousSession: true }, t.receivedAt), false);
 });
 test('six independent anchor readings agree with full method reports, including confirmation and historical counts', async () => {
   for (const span of [1, 5, 15, 60, 240, 1440]) {

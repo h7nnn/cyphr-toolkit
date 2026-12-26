@@ -184,17 +184,24 @@ export function mountIntelligence(
     onCursor(requested);
     compute();
   }
+  // A previous worker reply may repaint the slider before the next frame.
+  // Only coalesce the work. Capture the input while it still belongs to this event.
+  let pendingCursor: number | undefined;
   function onInput() {
+    pendingCursor = Number(slider.value) - 1;
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(() => {
-      if (live) setCursor(Number(slider.value) - 1);
+      if (live && pendingCursor !== undefined) setCursor(pendingCursor);
+      pendingCursor = undefined;
     });
   }
   function onClick(e: Event) {
     const btn = (e.target as Element).closest<HTMLButtonElement>('button');
     if (!btn) return;
     if (btn.dataset.cursorStep) {
-      setCursor(requested + Number(btn.dataset.cursorStep));
+      cancelAnimationFrame(raf);
+      setCursor((pendingCursor ?? requested) + Number(btn.dataset.cursorStep));
+      pendingCursor = undefined;
       return;
     }
     if (!report || workerBusy) return;

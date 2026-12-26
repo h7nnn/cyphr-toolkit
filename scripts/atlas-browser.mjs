@@ -352,6 +352,8 @@ try {
     for (const target of [9990, 8000, 1400, 4000, 3999]) {
       input.value = String(target);
       input.dispatchEvent(new Event('input', { bubbles: true }));
+      // A draw from the preceding worker job can reflect its old value before the next frame.
+      if (target === 3999) input.value = '4000';
       await tick();
     }
     return document.querySelector('#atlas-drawing').getAttribute('aria-busy');

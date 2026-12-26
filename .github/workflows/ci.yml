@@ -35,3 +35,6 @@ jobs:
 
       - name: Run unit & security test suite
         run: npm test
+
+      - name: Cross-check decimal calculations and replay cutoffs
+        run: npm run test:oracle

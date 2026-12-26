@@ -185,8 +185,13 @@ try {
     await shot(p, 'workspace-desktop.png');
     assert.equal(await p.locator('.drawing [data-cell]').count(), 81);
     assert.equal(await p.locator('.selected[data-angle]').getAttribute('data-angle'), '90');
+    const centre = await p.locator('.drawing [data-cell="1"]').elementHandle();
     await act(p, 'next');
     await reading(p, '23,641.81');
+    assert.equal(await centre.evaluate((el) => el.isConnected), true, 'detents preserve the existing spiral');
+    assert.match(await p.locator('.drawing title').textContent(), /112.5°/);
+    assert.match(await p.locator('.drawing desc').textContent(), /23641\.81/);
+    assert.equal(await p.locator('.drawing .instrument-figure').getAttribute('data-angle'), '112.5');
     assert.equal(await text(p, '[data-role="active-angle"]'), '+112.5°');
     assert.equal(await p.locator('.selected[data-angle]').getAttribute('data-angle'), '112.5');
     await act(p, 'inspect');
@@ -239,8 +244,39 @@ try {
     await p.locator('[data-detail="bars"] summary').click();
     assert.equal(await p.locator('[data-detail="bars"] tbody tr').count(), 4);
     await saveDownload(p, () => p.locator('[data-ev="save"]').click(), 'matched-replay.json');
+    const { stdout } = await execFile('python3', [
+      new URL('scripts/verify-evidence.py', root).pathname,
+      outputPath('matched-replay.json'),
+    ]);
+    assert.match(stdout, /24 eligible, 0 excluded, 8 method and 9 fixed touches/);
+    await p.locator('[data-detail="protocol"] summary').click();
+    assert.match(await text(p, '[data-detail="protocol"]'), /paired-rotation-1.1.0/);
+    await p.locator('[data-ev-file]').setInputFiles(
+      new URL('tests/fixtures/paired-rotation-v1.json', root).pathname,
+    );
+    await matchText(p, '.ev-method strong', '1 / 1');
+    assert.match(await text(p, '.ev-comparison'), /Earlier tick rule/);
+    await p.locator('[data-ev="compare"]').click();
+    await matchText(p, '.ev-method strong', '0 / 1');
+    assert.match(await text(p, '.ev-comparison'), /1 window changed/);
+    assert.match(await text(p, '.ev-window'), /110.5 · No touch/);
+    assert.match(await text(p, '.ev-comparison'), /withhold the ensemble interval/);
+    assert.match(await text(p, '.ev-dl'), /Insufficient data/);
+    await p.locator('[data-detail="bars"] summary').click();
+    await audit(p, 'Evidence rule comparison');
+    await saveDownload(p, () => p.locator('[data-ev="save"]').click(), 'corrected-evidence.json');
+    await execFile('python3', [
+      new URL('scripts/verify-evidence.py', root).pathname,
+      outputPath('corrected-evidence.json'),
+    ]);
+    await p.locator('[data-ev="saved-rule"]').click();
+    await matchText(p, '.ev-method strong', '1 / 1');
+    assert.match(await text(p, '.ev-window'), /110.0 · Bar 1/);
+    await p.locator('[data-ev="current-rule"]').click();
+    await matchText(p, '.ev-method strong', '0 / 1');
     await p.locator('[data-ev="mode"]').selectOption('tie');
     await matchText(p, '.ev-value', '0.0 pp');
+    assert.equal(await p.locator('.ev-comparison').count(), 0);
     assert.equal(await text(p, '.ev-method strong'), await text(p, '.ev-twin strong'));
     await p.locator('[data-ev="mode"]').selectOption('reversed');
     await matchText(p, '.ev-value', '−4.2 pp');
@@ -416,6 +452,21 @@ try {
     await ctx.setOffline(true);
     await p.reload();
     await reading(p, '23,603.38');
+    // These documents are split out of the initial JS but must work after an offline reload.
+    await act(p, 'settings');
+    await p.locator('#overlay details summary').click();
+    for (const [action, source] of [
+      ['core-prompt', 'CYPHR-Master-Prompt-v7.md'],
+      ['master-prompt', 'CYPHR-Atlas-Master-Prompt-v2.md'],
+      ['export-bridge', 'public/atelier-bridge.js'],
+    ]) {
+      const download = p.waitForEvent('download');
+      await act(p, action);
+      const file = await download;
+      assert.equal(file.suggestedFilename(), basename(source));
+      assert.deepEqual(await readFile(await file.path()), await readFile(new URL(source, root)));
+    }
+    await close(p);
     await screen(p, 'evidence');
     await matchText(p, '.ev-value', '−4.2 pp');
     await screen(p, 'sourcebook');
@@ -467,6 +518,10 @@ try {
       await persistent.setOffline(true);
       await cdp.send('PWA.launch', { manifestId: base.href });
       const window = await opened;
+      await window.locator('.field-stage canvas').waitFor();
+      await matchText(window, '.sv-source', 'Synthetic example');
+      await matchText(window, '.sv-result button', '69,169.00');
+      await screen(window, 'live');
       await window.waitForFunction(() => document.querySelector('#lt-status')?.textContent === 'Offline');
       await screen(window, 'workspace');
       await reading(window, '23,603.38');

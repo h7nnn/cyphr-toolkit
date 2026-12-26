@@ -105,7 +105,7 @@ try {
     if (u.protocol === 'https:') external.add(u.hostname);
   });
   p.setDefaultTimeout(20000);
-  await p.goto(origin);
+  await p.goto(origin + '#/live');
   const ready = () => p.locator('#lt-results .lt-ledger').waitFor({ timeout: 30000 });
   const full = () =>
     p.waitForFunction(
@@ -128,9 +128,15 @@ try {
   assert.equal(await p.locator('.lt-list>details').count(), 53);
   assert.match(await p.locator('#lt-chart figcaption').innerText(), /closed candles/);
   assert.ok(await p.locator('.lt-anchor-price').textContent());
-  pass('Default route opens the live desk and computes 53 method records with its benchmark');
+  pass('Live route opens the live desk and computes 53 method records with its benchmark');
   if (!actual) {
     const sevenButton = (action) => p.locator('button[data-sv-act="' + action + '"]').first();
+    await sevenButton('surface').click();
+    await p.locator('.field-stage canvas').waitFor();
+    await sevenButton('density').click();
+    assert.match(await p.locator('#sv-dialog-body').innerText(), /Kraken BTC\/USD/);
+    assert.equal(await p.locator('[data-sv-act=section]').count(), 1);
+    await sevenButton('dismiss').click();
     await sevenButton('prev').click();
     assert.equal(await p.locator('#sv-status').textContent(), 'Replay');
     await sevenButton('watch').click();
@@ -154,6 +160,9 @@ try {
     await ready(); await full();
     await change('sv-market','XBTUSD');
     await ready(); await full();
+    await p.locator('.field-stage canvas').waitFor();
+    await sevenButton('candlesview').click();
+    await p.locator('.sv-plot').waitFor();
     pass('Linked chart market and interval controls, replay status and Kraken watches');
   }
   await anchorJourney(p,false,actual);

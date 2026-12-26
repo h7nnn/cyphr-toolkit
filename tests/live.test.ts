@@ -13,6 +13,7 @@ import {
   lastTrade,
   marketDataset,
   markets,
+  observedWindow,
   readOHLC,
   restoreTape,
   uninterrupted,
@@ -96,6 +97,39 @@ test('venue reader holds the last row out of history even when the delivery is d
   assert.equal(fresh(replay, replay.receivedAt), false);
   assert.equal(fresh(t, t.receivedAt + 101000), false);
 });
+test('a Kraken candle cannot close even one millisecond after receipt', () => {
+  const t = tape(),
+    market = byPair(t.pair)!,
+    { response } = cachePayload(t),
+    close = Date.parse(t.forming!.timestamp);
+  assert.throws(() => readOHLC(response, market, 15, close - 1), /ahead/);
+  assert.throws(() => readOHLC(response, market, 15, NaN), /clock|receipt/);
+  assert.deepEqual(readOHLC(response, market, 15, close).bars, t.bars);
+});
+test('freshness requires the latest completed interval and a valid receipt', () => {
+  const t = tape('XBTUSD', 2, 1),
+    close = base + 120000;
+  assert.equal(fresh(t, close + 59999), true);
+  assert.equal(fresh(t, close + 60000), false);
+  assert.equal(fresh(t, t.receivedAt - 1), false);
+  assert.equal(fresh({ ...t, receivedAt: close - 1 }, close), false);
+  assert.equal(fresh({ ...t, bars: [] }, t.receivedAt), false);
+});
+test('saved Kraken bars retain their interval even when all opens also fit a shorter grid', () => {
+  const t = tape('XBTUSD', 3, 15),
+    market = byPair(t.pair)!,
+    saved = cachePayload(t);
+  assert.equal(restoreTape(saved, market, 5), undefined);
+  assert.deepEqual(restoreTape(saved, market, 15), t);
+  const legacy = { receivedAt: saved.receivedAt, response: saved.response };
+  assert.deepEqual(restoreTape(legacy, market, 15), t);
+});
+test('a cached snapshot received in the future stays unavailable', () => {
+  const t = tape('XBTUSD', 3, 15),
+    market = byPair(t.pair)!,
+    saved = cachePayload(t);
+  assert.equal(restoreTape({ ...saved, receivedAt: Date.now() + 4000 }, market, 15), undefined);
+});
 test('bad pair, clock, ordering, price bounds, precision, oversized history and corrupt cache are rejected', () => {
   const t = tape(),
     m = byPair(t.pair)!,
@@ -168,6 +202,31 @@ test('trade ticks require the chosen market and a past venue timestamp, retainin
   assert.deepEqual(lastTrade(msg, 'BTC/USD', base + 9000), { price: '123', at: base + 7000 });
   assert.equal(lastTrade({ ...msg, channel: 'heartbeat' }, 'BTC/USD', base + 9000), undefined);
 });
+test('Kraken ticks reject future and impossible timestamps without losing valid subsecond trades', () => {
+  const message = (timestamp: string) => ({
+    channel: 'trade',
+    type: 'update',
+    data: [{ symbol: 'BTC/USD', price: 123, timestamp }],
+  });
+  assert.equal(lastTrade(message('2026-10-01T00:00:00.001Z'), 'BTC/USD', base), undefined);
+  assert.equal(lastTrade(message('2026-10-01T00:00:00.000001Z'), 'BTC/USD', base), undefined);
+  assert.equal(lastTrade(message('2026-02-30T00:00:00Z'), 'BTC/USD', base), undefined);
+  assert.equal(lastTrade(message('2026-09-30T23:59:59Z'), 'BTC/USD', NaN), undefined);
+  assert.deepEqual(lastTrade(message('2026-09-30T23:59:59.999456Z'), 'BTC/USD', base), {
+    price: '123',
+    at: base - 1,
+  });
+});
+test('within a Kraken batch the latest trade wins even inside one millisecond', () => {
+  const data = [
+    { symbol: 'BTC/USD', price: 124, timestamp: '2026-09-30T23:59:59.999987Z' },
+    { symbol: 'BTC/USD', price: 123, timestamp: '2026-09-30T23:59:59.999011Z' },
+  ];
+  assert.deepEqual(lastTrade({ channel: 'trade', type: 'update', data }, 'BTC/USD', base), {
+    price: '124',
+    at: base - 1,
+  });
+});
 test('no pivot or slope can travel backwards when later closes are appended', () => {
   const b = bars(closePath.concat(closePath)),
     { track } = anchorTimeline(b);
@@ -230,6 +289,22 @@ test('a gap restarts analysis, and a newer, old, or mismatched reference cannot 
   assert.equal(newer.reference!.bars.at(-1)!.timestamp, last);
   const old = await runLive({ tape: t, benchmark: { ...ref, bars: ref.bars.slice(0, -1) } });
   assert.equal(old.report.methods.find((x) => x.id === 'relative-strength')!.status, 'waiting');
+});
+test('only forward gaps on the UTC grid can split a market history', () => {
+  const [first, second, third] = tape('XBTUSD', 3, 15).bars;
+  for (const market of [byPair('XBTUSD')!, byPair('XAUUSD')!]) {
+    for (const invalid of [
+      [first, first, second],
+      [second, first, third],
+      [{ ...first, timestamp: '2026-10-01T00:00:01.000Z' }, second],
+      [{ ...first, timestamp: 'invalid' }],
+    ])
+      assert.throws(() => observedWindow(invalid, 15, market), /grid|order/);
+    assert.deepEqual(observedWindow([first, third], 15, market), {
+      gaps: 1,
+      bars: market.venue === 'Deriv' ? [first, third] : [third],
+    });
+  }
 });
 test('all registered methods receive venue inputs, including FX tick-level precision and the actual UTC opening', async () => {
   const t = tape('EURUSD', 150),
