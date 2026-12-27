@@ -1,13 +1,13 @@
-# Security Policy
+# Security policy
 
-## Reporting a Vulnerability
+Report suspected problems privately through [GitHub private reporting](https://github.com/h7nnn/cyphr-toolkit/security/advisories/new) or email admin@cyphrlabs.net. Include the version and the affected feature. Never post credentials, private studies or sensitive reproduction details to public issues.
 
-Do not publish credentials, personal data, or exploit details in public issues.
-Report vulnerabilities privately via GitHub Private Vulnerability Reporting on `h7nnn/cyphr-toolkit` or email `admin@cyphrlabs.net`.
+## Current distribution
 
-## Architecture & Safeguards (CYPHR Graticule Atlas 2.0.1)
+Use the [latest stable release](https://github.com/h7nnn/cyphr-toolkit/releases/latest). Previous editions and copies obtained elsewhere can contain retired integrations. Treat exposed credentials as compromised. Revoke them at the provider, review usage, and retire affected copies. Unpublishing software does not invalidate a credential or erase copies from Git history.
 
-- **Static, Zero-Secret Client**: Atlas 2.0.1 is a local-first static application (`dist/`) with no embedded third-party API keys (`envPrefix: []` in `vite.config.ts`) and no server-side alert/rule/proxy endpoints.
-- **Retired Legacy Endpoints**: All legacy Atelier 18.2 serverless handlers (`functions/api/alert.js`, `rules.js`, `proxy.js`, `netlify/functions/cron-alerts.mjs`) have been removed from `main`.
-- **Strict CSP & HTTP Security Headers**: Served with `default-src 'none'`, `script-src 'self'`, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, and HSTS (`vercel.json` and `public/_headers`).
-- **Audit Record**: Full 14-item security review is maintained in [`docs/security-audit.md`](docs/security-audit.md).
+CYPHR Toolkit is a client-side application. Only `dist/` is deployed. The browser uses public market connections. No provider credential belongs in the client or its build environment. The optional legacy containment adapters are separate from the hosted site. Imported studies and saved preferences stay on the device unless explicitly exported. Do not treat browser storage as a credential vault.
+
+The Vercel deployment applies the headers in `vercel.json`. The standalone HTML has its own embedded content policy. The service worker caches the application assets. Checksums help detect mismatches, but are not proof of who published a file.
+
+[Verification and release controls](docs/release-security.md) · [Historical Atlas review](docs/security-audit.md)

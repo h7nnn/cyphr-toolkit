@@ -1,5 +1,6 @@
 """Package a verified checkout after building, generating the register and running test:seven and test:cards."""
 import hashlib
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -8,7 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 root = Path(__file__).resolve().parents[1]
 out = root / 'release'
 proof = Path(os.environ.get('CYPHR_QA_PROOF', root / 'proof/core-seven')).resolve()
-prefix = 'CYPHR-Toolkit-4.1.0'
+prefix = 'CYPHR-Toolkit-' + json.loads((root / 'package.json').read_text())['version']
 web = out / (prefix + '-DEPLOY.zip')
 full = out / (prefix + '.zip')
 source = out / (prefix + '-Source.zip')

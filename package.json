@@ -1,11 +1,14 @@
 {
   "name": "cyphr-graticule",
-  "version": "4.1.0",
+  "version": "4.1.1",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/release-files.mjs --check-public && tsc --noEmit && vite build && node scripts/offline.mjs && node scripts/standalone.mjs",
+    "build": "node scripts/release-files.mjs --check-public && tsc --noEmit && vite build && node scripts/offline.mjs && node scripts/standalone.mjs && node scripts/release-policy.mjs --build",
+    "build:vercel": "npm run build && npm test",
+    "check:source": "node scripts/release-policy.mjs --source",
+    "checksums": "node scripts/release-policy.mjs --write-sums",
     "preview": "node scripts/serve.mjs",
     "test": "tsx --test tests/*.test.ts",
     "test:e2e": "node scripts/browser.mjs",
