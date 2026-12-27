@@ -1,27 +1,78 @@
-name: CodeQL Security Scan
+name: CI & Security Checks
 on:
-  workflow_call:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
   schedule:
     - cron: "30 2 * * 1"
   workflow_dispatch:
 
 permissions:
-  actions: read
   contents: read
-  security-events: write
 
 jobs:
+  candidate:
+    uses: ./.github/workflows/ci.yml
+
+  # Keep the workflow path, job ID and language matrix from the original
+  # analysis. GitHub uses them to compare a PR with the main branch.
   analyze:
-    name: Analyze (javascript-typescript)
+    name: Analyze
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
-          languages: javascript-typescript
+          languages: ${{ matrix.language }}
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           wait-for-processing: true
+
+  required:
+    # Keep the exact name required by main. Fail if a dependency is skipped.
+    name: Build, Typecheck & Test
+    needs: [candidate, analyze]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    permissions:
+      checks: read
+    timeout-minutes: 4
+    steps:
+      - name: Require both suites
+        env:
+          CANDIDATE: ${{ needs.candidate.result }}
+          SECURITY: ${{ needs.analyze.result }}
+        run: |
+          echo "Candidate $CANDIDATE, CodeQL $SECURITY"
+          test "$CANDIDATE" = success
+          test "$SECURITY" = success
+      - name: Require a successful CodeQL comparison on the PR head
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/check-runs?check_name=CodeQL&app_id=57789&filter=latest"
+          for attempt in {1..24}; do
+            result=$(gh api "$endpoint" --jq '.check_runs | map(select(.app.slug == "github-advanced-security" and .name == "CodeQL")) | .[0].conclusion // "waiting"')
+            case "$result" in
+              success) echo "CodeQL comparison passed for $HEAD_SHA"; exit 0 ;;
+              waiting) sleep 5 ;;
+              *) echo "::error::CodeQL comparison returned $result"; exit 1 ;;
+            esac
+          done
+          echo "::error::No completed CodeQL comparison for $HEAD_SHA"
+          exit 1

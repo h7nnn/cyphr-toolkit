@@ -2,7 +2,7 @@
 
 ## Before a merge
 
-Use Node 24 and Python 3. The required GitHub status **Build, Typecheck & Test** waits for the candidate and CodeQL jobs. It fails if either fails, is cancelled or is skipped. The candidate job runs the source policy, clean install, dependency audit, Vercel build and test suite, numerical references, browser security checks, Core Seven, export previews and packaging. The tag workflow reuses this job. Permission to write repository contents is confined to the publish job, which has no checkout.
+Use Node 24 and Python 3. The required GitHub status **Build, Typecheck & Test** waits for the candidate and CodeQL jobs. It fails if either fails, is cancelled or is skipped. On pull requests it also requires a successful comparison for the exact head commit from GitHub Advanced Security. A neutral result or missing baseline blocks the merge. Keep the CodeQL workflow path, job ID and language matrix stable so that comparisons continue to work. The candidate job runs the source policy, clean install, dependency audit, Vercel build and test suite, numerical references, browser security checks, Core Seven, export previews and packaging. The tag workflow reuses this job. Permission to write repository contents is confined to the publish job, which has no checkout.
 
 Keep GitHub Actions pinned to full upstream commit IDs. Dependabot checks for updates weekly. Review dependency and workflow updates before refreshing the file inventory, including on automated pull requests. The credential check covers known legacy patterns. It cannot detect every secret.
 

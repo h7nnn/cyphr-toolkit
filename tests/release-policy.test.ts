@@ -30,7 +30,7 @@ test('legacy provider fallback is rejected without emitting the value', () => {
 test('workflow pins accept full commits and local calls, reject movable refs', () => {
   const action = 'actions/checkout@';
   checkWorkflow('workflow.yml', '  - uses: ' + action + 'a'.repeat(40) + ' # v7.0.1');
-  checkWorkflow('workflow.yml', '    uses: ./.github/workflows/candidate.yml');
+  checkWorkflow('workflow.yml', '    uses: ./.github/workflows/ci.yml');
   for (const version of ['main', 'v7.0.1', 'abc1234', 'v7', 'a'.repeat(39)]) {
     assert.throws(() => checkWorkflow('workflow.yml', '  - uses: "' + action + version + '"'));
   }

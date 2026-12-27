@@ -4,7 +4,7 @@
 
 ## 4.1.1 release controls
 
-- A shared release candidate verifies the build, source inventory, numerical references, security and export browsers. CI requires its success and CodeQL before the protected status can pass. External actions use full commit IDs. The deployment build runs the unit suite. A tag release checks both current commit IDs, package versions, digests and a successful push run on main. Keep security-sensitive records out of public change notes.
+- A shared release candidate verifies the build, source inventory, numerical references, security and export browsers. CI requires its success and CodeQL before the protected status can pass. Pull requests also need a successful CodeQL comparison for their head commit. Preserve codeql.yml and its analysis matrix for comparison continuity. External actions use full commit IDs. The deployment build runs the unit suite. A tag release checks both current commit IDs, package versions, digests and a successful push run on main. Keep security-sensitive records out of public change notes.
 - The interim review process is automated. Add a trusted second reviewer before requiring human approval. Separate GitHub Administration access is needed for immutable releases and version-tag protection. Run the [owner check](docs/release-security.md) before assuming either is enabled.
 - The existing 4.1 card, chart, numeric and broker data conventions remain intact. The local candidate passed the production build, contract and regression tests, numerical oracle, security-browser, Core Seven and card tests. Owner-control tests use simulated settings. Check the current GitHub run and Vercel record for publication status.
 
