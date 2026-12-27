@@ -12,7 +12,8 @@
   font-weight: 500;
   font-display: swap;
 }
-:root {
+:root:where(:has(.sv #field)) {
+& {
   --headline: Tomorrow, 'IBM Plex Mono', sans-serif;
   --nav-h: clamp(64px, 8vh, 88px);
   --rail: clamp(24px, 3.35vw, 72px);
@@ -22,7 +23,7 @@
   --field: #030505;
   --cue: #62ffd4;
 }
-html:root[data-theme='dark'] {
+&:root[data-theme='dark'] {
   --desk: #030505;
   --panel: #0c100f;
   --deeper: #070a09;
@@ -36,7 +37,7 @@ html:root[data-theme='dark'] {
   --brass: #62ffd4;
   color-scheme: dark;
 }
-html:root[data-theme='light'] {
+&:root[data-theme='light'] {
   --desk: #eef1ef;
   --panel: #fafffc;
   --deeper: #e4ebe8;
@@ -54,25 +55,25 @@ html:root[data-theme='light'] {
   --print: #006951;
   --inset: #dee9e3;
 }
-html:root[data-theme='contrast'] {
+&:root[data-theme='contrast'] {
   --verm: #8fffdc;
   --oxide: #8fffdc;
   --accent: #8fffdc;
 }
-html:root[data-theme='system'] {
+&:root[data-theme='system'] {
   --verm: #006951;
   --oxide: #006951;
 }
 @media (prefers-color-scheme: dark) {
-  html:root[data-theme='system'] {
+  &:root[data-theme='system'] {
     --verm: #62ffd4;
     --oxide: #62ffd4;
   }
 }
 
 /* The close and its projections share a continuous plot. */
-html body:has(.sv) .masthead,
-html:root[data-theme] body:has(.sv) .masthead {
+& body:has(.sv) .masthead,
+&:root[data-theme] body:has(.sv) .masthead {
   --ink: #f4f7f6;
   --muted: #9ba7a5;
   --oxide: #62ffd4;
@@ -82,8 +83,8 @@ html:root[data-theme] body:has(.sv) .masthead {
   background: var(--field);
   color: var(--ink);
 }
-html body .masthead .mast-inner .brand,
-html body:has(.sv) .masthead .mast-inner .brand {
+& body .masthead .mast-inner .brand,
+& body:has(.sv) .masthead .mast-inner .brand {
   font:
     500 clamp(24px, 1.91vw, 37px) / 1 Tomorrow,
     sans-serif;
@@ -94,32 +95,32 @@ html body:has(.sv) .masthead .mast-inner .brand {
   transform: scaleX(1.12);
   transform-origin: left center;
 }
-html body .masthead .mast-inner .brand .brandmark,
-html body:has(.sv) .masthead .mast-inner .brand .brandmark {
+& body .masthead .mast-inner .brand .brandmark,
+& body:has(.sv) .masthead .mast-inner .brand .brandmark {
   width: clamp(24px, 1.9vw, 38px);
   height: auto;
   filter: grayscale(1) brightness(1.45);
 }
-html body .masthead .mast-inner .brand:hover .brandmark {
+& body .masthead .mast-inner .brand:hover .brandmark {
   filter: none;
 }
-html body .mast-inner:after {
+& body .mast-inner:after {
   opacity: 0.15;
 }
-html:root[data-theme] .masthead .nav-main a {
+&:root[data-theme] .masthead .nav-main a {
   font-weight: 450;
   font-size: clamp(13px, 0.98vw, 17px);
   color: var(--muted);
   letter-spacing: -0.014em;
 }
-html:root[data-theme] .masthead .nav-main a:is([aria-current], :hover) {
+&:root[data-theme] .masthead .nav-main a:is([aria-current], :hover) {
   color: var(--ink);
 }
-html:root[data-theme] .masthead .nav-main a[aria-current]:after {
+&:root[data-theme] .masthead .nav-main a[aria-current]:after {
   height: 1px;
   background: var(--oxide);
 }
-html body:has(.sv) .masthead .mast-actions .settings {
+& body:has(.sv) .masthead .mast-actions .settings {
   color: #d5ddda;
 }
 #field {
@@ -760,7 +761,7 @@ html body:has(.sv) .masthead .mast-actions .settings {
 
 /* Shorter and narrower plots keep all seven tools in the same reach. */
 @media (min-width: 761px) and (max-width: 1160px) {
-  :root {
+  & {
     --rail: 2.25vw;
   }
   #field {
@@ -833,7 +834,7 @@ html body:has(.sv) .masthead .mast-actions .settings {
   .rf-data {
     column-gap: 10px;
   }
-  html body:has(.sv) .mast-inner {
+  & body:has(.sv) .mast-inner {
     gap: 14px;
   }
 }
@@ -854,7 +855,7 @@ html body:has(.sv) .masthead .mast-actions .settings {
   }
 }
 @media (max-width: 760px) {
-  :root {
+  & {
     --nav-h: 57px;
     --rail: clamp(14px, 4.6vw, 27px);
   }
@@ -866,14 +867,14 @@ html body:has(.sv) .masthead .mast-actions .settings {
     display: flex;
     flex-direction: column;
   }
-  html body:has(.sv) .masthead .mast-inner .brand {
+  & body:has(.sv) .masthead .mast-inner .brand {
     font-size: 21px;
     gap: 8px;
   }
-  html body:has(.sv) .masthead .mast-inner .brand .brandmark {
+  & body:has(.sv) .masthead .mast-inner .brand .brandmark {
     width: 21px;
   }
-  html body:has(.sv) .masthead .nav-toggle {
+  & body:has(.sv) .masthead .nav-toggle {
     border: 0;
     padding-right: 0;
     font-weight: 450;
@@ -1433,20 +1434,20 @@ html body:has(.sv) .masthead .mast-actions .settings {
 }
 
 @media (max-width: 700px) {
-  html body .masthead .mast-inner .brand {
+  & body .masthead .mast-inner .brand {
     font-size: 21px;
     gap: 8px;
   }
-  html body .masthead .mast-inner .brand .brandmark {
+  & body .masthead .mast-inner .brand .brandmark {
     width: 21px;
   }
-  html body .masthead .mast-inner .brand > span {
+  & body .masthead .mast-inner .brand > span {
     transform: scaleX(1.045);
   }
-  html body .masthead .mast-inner {
+  & body .masthead .mast-inner {
     padding-inline: min(4vw, 20px);
   }
-  html body .masthead .mast-inner .nav-toggle {
+  & body .masthead .mast-inner .nav-toggle {
     padding-inline: 5px;
   }
 }
@@ -1463,4 +1464,5 @@ html body:has(.sv) .masthead .mast-actions .settings {
   .sv .md-actions .md-detail {
     padding-inline: 8px;
   }
+}
 }

@@ -1,3 +1,4 @@
+import { methodMark } from './method-mark';
 import { methods, workspaceGroups, type Method } from './catalog';
 import { esc, icon } from './html';
 
@@ -130,7 +131,7 @@ function methodRow(entry: IndexEntry, query: string) {
   const id = `dir-method-${method.id}`;
   return `<li>
     <a class="dir-row" data-method="${esc(method.id)}" href="#/workspace/${encodeURIComponent(method.id)}" aria-labelledby="${id}" aria-describedby="${id}-question">
-      <div class="dir-row-name"><h3 id="${id}">${esc(method.name)}</h3>${archivedLabel}</div>
+      <div class="dir-row-name">${methodMark(method.id)}<h3 id="${id}">${esc(method.name)}</h3>${archivedLabel}</div>
       <p class="dir-question" id="${id}-question">${esc(method.description)}</p>
       <div class="dir-origin"><span>${esc(method.origin)}</span></div>
     </a>

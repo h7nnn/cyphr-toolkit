@@ -1,8 +1,15 @@
-import { spiral, rotation } from './core';
+import { methodMark } from './method-mark';
+import { Decimal, ordinate, spiral, rotation } from './core';
+import { chartCoordinates, type ChartFrame } from './seven-coordinates';
 import { esc } from './html';
-import { pretty, ratios, type Reading, type Setup } from './seven';
+import { ids, compactPrice, pretty, ratios, type Reading, type Setup } from './seven';
 
 const paths: Record<string, string> = {
+  upload: 'M12 15V3M7 8L12 3L17 8M4 14V20H20V14',
+  surface:
+    'M2 13Q6 12 9 4Q12 12 15 10L18 7L22 12M2 16Q6 15 9 9Q13 17 18 12L22 15M2 19Q6 18 9 14Q14 20 18 16L22 18',
+  info: 'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 11V16M12 7.5v.5',
+  orbit: 'M18 8C23 9 23 14 13 15C3 16 -1 10 6 8M6 5L7 9L3 10M12 4V20',
   play: 'M7 4L20 12L7 20Z',
   pause: 'M8 5V19M16 5V19',
   back: 'M18 5L8 12L18 19ZM5 5V19',
@@ -34,7 +41,8 @@ const paths: Record<string, string> = {
 export function glyph(name: string, w = 17) {
   return `<svg aria-hidden="true" width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.65"><path d="${paths[name]}"/></svg>`;
 }
-const seq = (n: number, f: (i: number) => string) => Array.from({ length: n }, (_, i) => f(i)).join('');
+const seq = (n: number, f: (i: number) => string) =>
+  Array.from({ length: n }, (_, i) => f(i)).join('');
 const fix = (n: number) => +n.toFixed(2);
 function pt(a: number, r: number) {
   return [fix(Math.cos((a * Math.PI) / 180) * r), fix(-Math.sin((a * Math.PI) / 180) * r)];
@@ -46,31 +54,7 @@ const txt = (x: number, y: number, text: string | number, cl = '') =>
   `<text x="${x}" y="${y}" class="${cl}">${esc(text)}</text>`;
 const at = (pos: number[], text: string | number, cl = '') => txt(pos[0], pos[1], text, cl);
 
-export function emblem(i: number) {
-  const draws = [
-    () =>
-      seq(5, (k) => line([-14, k * 6 - 12], [14, k * 6 - 12])) +
-      `<circle cx="${-8}" r="3" class="solid"/><circle cx="7" cy="-6" r="2.5" class="solid"/>`,
-    () => seq(3, (k) => circ(5 + 5 * k)) + line([0, 0], [12, -12]),
-    () =>
-      circ(14) +
-      line([0, 0], [0, -10]) +
-      line([0, 0], [7, 4]) +
-      seq(8, (k) => line(pt(45 * k, 12), pt(45 * k, 15))),
-    () => '<path d="M0 0H5V-5H-6V6H10V-10H-11V11H15V-15H-15V15H15"/>',
-    () =>
-      seq(6, (k) => line([-14, 14], k <= 3 ? [-14 + k * 9, -14] : [14, 14 - (5 - k) * 14])) +
-      '<path d="M-14 -14A28 28 0 0 1 14 14"/>',
-    () => '<path d="M-14 -14H14V14H-14ZM0 -14V14M-14 0H14M-14 -14L14 14M-14 14L14 -14"/>',
-    () =>
-      seq(
-        9,
-        (k) =>
-          `<circle cx="${((k % 3) - 1) * 10}" cy="${(Math.floor(k / 3) - 1) * 10}" r="2.1" class="${k % 2 ? '' : 'solid'}"/>`,
-      ),
-  ];
-  return `<svg viewBox="-19 -19 38 38" class="sv-symbol" aria-hidden="true">${draws[i]()}</svg>`;
-}
+export const emblem = (i: number) => methodMark(ids[i]);
 const grid = spiral(9);
 export function instrument(r: Reading, o: Setup, tool: number) {
   const turn = [
@@ -131,7 +115,12 @@ export function instrument(r: Reading, o: Setup, tool: number) {
         w = fix(Math.sqrt(78 * 78 - y * y));
       return (
         line([-w, y], [w, y], k === o.tier ? 'lit' : 'mid') +
-        txt(-w + 8, y - 6, ['L3', 'L2', 'L1', 'O', 'U1', 'U2', 'U3'][k], k === o.tier ? 'lit' : '') +
+        txt(
+          -w + 8,
+          y - 6,
+          ['L3', 'L2', 'L1', 'O', 'U1', 'U2', 'U3'][k],
+          k === o.tier ? 'lit' : '',
+        ) +
         `<circle r="3" cx="${w * 0.4}" cy="${y}" class="${k === o.tier ? 'solid' : 'tint'}"/>`
       );
     });
@@ -197,78 +186,86 @@ export function instrument(r: Reading, o: Setup, tool: number) {
   return `<svg class="sv-dial" viewBox="-143 -136 286 272" role="img" aria-label="${['Opening ladder', 'Square-root spiral', 'Day count markers', 'Square spiral centred on one', 'Calibrated fan ratios', 'Range divided into equal bands', 'Letter value paths'][tool]}"><g>${marks}${sectors}${body}${path}<g transform="translate(${pos.join(' ')})">${circ(7, 'ring')}${circ(3.4, 'solid')}</g></g></svg>`;
 }
 
-export interface ChartOptions {
+export interface ChartOptions extends ChartFrame {
   contours?: boolean;
-  width: number;
-  height: number;
-  size: number;
-  tool: number;
   focus: boolean;
   compare: boolean;
-  fit: boolean;
   extra: number[];
 }
-export function plot(r: Reading, o: Setup, c: ChartOptions) {
+export function plot(r: Reading, o: Setup, c: ChartOptions, coords = chartCoordinates(r, c)) {
   const { width: w, height: h, tool } = c;
-  const mobile = w < 570;
-  const x0 = mobile ? 8 : 18,
-    x1 = w - (mobile ? 78 : 100),
-    y0 = 24,
-    y1 = h - 35,
-    volume = r.b.some((b) => b.volume !== undefined);
-  const bottom = y1 - (volume ? Math.round(h * 0.15) : 0);
-  const count = Math.min(r.b.length, c.size),
-    start = r.b.length - count;
-  const list = r.b.slice(start),
-    now = r.index,
-    a = r.a;
-  const space = (x1 - x0) / (count + (mobile ? 3 : 8)),
-    x = (i: number) => fix(x0 + space * (i - start + 0.5));
-  const high = Math.max(...list.map((b) => +b.high)),
-    low = Math.min(...list.map((b) => +b.low));
-  const value = r.levels[tool];
-  const hi = c.fit && value ? Math.max(high, +value) : high,
-    lo = c.fit && value ? Math.min(low, +value) : low;
-  const pad = Math.max((hi - lo) * 0.105, +r.source.market.tick * 3),
-    min = lo - pad,
-    max = hi + pad;
-  const y = (p: number) => fix(bottom - ((p - min) / (max - min)) * (bottom - y0));
-  const fmt = (p: number) => pretty(p, r.dp);
-  const maxVol = Math.max(1, ...list.map((v) => Number(v.volume || 0)));
+  const {
+    mobile,
+    x0,
+    x1,
+    y0,
+    y1,
+    bottom,
+    count,
+    start,
+    list,
+    future,
+    space,
+    x,
+    y,
+    priceAt,
+    visible,
+  } = coords;
+  const now = r.index,
+    a = r.a,
+    value = r.levels[tool];
+  const fmt = (p: string | Decimal) => compactPrice(r, p.toString(), mobile ? 9 : 12);
+  // Show offsets when the prices have more leading digits in common than
+  // fit on an axis. Only the labels switch to relative values.
+  const span = priceAt(y0).minus(priceAt(bottom));
+  const relative =
+    new Decimal(r.last.close).abs().gt(span.times(10000)) &&
+    [priceAt(y0), priceAt(bottom)].some((p) => fmt(p).includes('≈'));
+  const scaleLabel = (p: string | Decimal) =>
+    relative ? fmt(new Decimal(p).minus(r.last.close)) : fmt(p);
+  const maxVol = Math.max(...list.map((v) => Number(v.volume || 0))) || 1;
   let grid = '',
     rays = '',
     bars = '',
     hints = '',
     labels = '',
     targets = '';
-  const targetY = value !== null && +value >= min && +value <= max ? y(+value) : null;
-  const closing = y(+r.last.close);
-  const mark =
-    targetY == null
-      ? null
-      : Math.abs(targetY - closing) < 25
-        ? closing + (targetY <= closing ? -26 : 26)
-        : targetY;
+  const targetY = value !== null && visible(value) ? y(value) : null;
+  const closing = y(r.last.close);
+  let mark = targetY,
+    quote = closing;
+  if (value !== null && targetY !== null && Math.abs(targetY - closing) < 25) {
+    // Only displace tags, never the lines crossing the candles.
+    const above = new Decimal(value).gte(r.last.close);
+    const gap = 26;
+    quote = above ? Math.max(11 + gap, closing) : Math.min(y1 - gap, closing);
+    mark = quote + (above ? -gap : gap);
+  }
+  if (relative) {
+    labels += txt(x1 + 10, 9, 'Δ close', 'axis');
+    labels += txt(w - 2, y1 + 27, 'Close ' + pretty(r.last.close, r.dp), 'end');
+  }
   const ny = mobile ? 4 : 6;
   for (let k = 0; k <= ny; k++) {
-    const price = min + ((max - min) * k) / ny;
-    grid += line([x0, y(price)], [x1, y(price)], 'grid');
-    if (Math.abs(y(price) - y(+r.last.close)) > 20 && (mark === null || Math.abs(mark - y(price)) > 21))
-      labels += txt(x1 + 10, y(price), fmt(price), 'axis');
+    const yy = bottom - ((bottom - y0) * k) / ny;
+    grid += line([x0, yy], [x1, yy], 'grid');
+    if (Math.abs(yy - quote) > 20 && (mark === null || Math.abs(mark - yy) > 21))
+      labels += txt(x1 + 10, yy, scaleLabel(priceAt(yy)), 'axis');
   }
-  const n = Math.min(count, mobile ? (w < 338 ? 2 : 3) : Math.max(3, Math.floor((x1 - x0) / 130)));
+  const timeExtent = x(now) - x(start);
+  const n = Math.min(count, Math.max(1, Math.floor(timeExtent / (mobile ? 76 : 158)) + 1));
   const labelTime = (ts: string) =>
     ts.slice(5, 10).replace('-', '/') + (r.source.minutes === 1440 ? '' : ' ' + ts.slice(11, 16));
   for (let i = 0; i < n; i++) {
     const k = Math.round(start + ((count - 1) * i) / Math.max(1, n - 1));
     const xx = x(k);
     grid += line([xx, y0], [xx, y1], 'grid');
-    if (i >= count) break;
     labels += txt(
       xx,
-      y1 + 19,
+      y1 + (relative ? 10 : 19),
       mobile
-        ? r.source.minutes >= 60
+        ? r.source.minutes >= 60 &&
+          r.b[start].timestamp.slice(0, 10) !== r.last.timestamp.slice(0, 10)
           ? r.b[k].timestamp.slice(5, 10).replace('-', '/')
           : r.b[k].timestamp.slice(11, 16)
         : labelTime(r.b[k].timestamp),
@@ -283,72 +280,82 @@ export function plot(r: Reading, o: Setup, c: ChartOptions) {
     (tool === 4 || (!c.focus && (tool === 3 || c.extra.includes(4)))) &&
     !o.base
   ) {
-    const sign = r.sign;
-    for (let k = 0; k < 7; k++) {
+    const initial = Math.max(start, a.at);
+    const known = Math.max(
+      initial,
+      r.manual
+        ? r.b.findIndex((row) => Date.parse(row.timestamp) + r.source.minutes * 60000 >= r.chosenAt)
+        : a.known,
+      o.scale ? a.known : (a.scaleKnown ?? a.known),
+    );
+    const end = now + future;
+    const scale = r.scale;
+    for (const [k, ratio] of ratios.entries()) {
       if (c.focus && k !== selected) continue;
-      const slope = +r.scale * sign * 2 ** (k - 3);
-      const valueAt = (j: number) => +r.price + (j - a.at) * slope;
-      const initial = Math.max(start, a.at),
-        known = Math.max(
-          initial,
-          r.manual
-            ? r.b.findIndex((row) => Date.parse(row.timestamp) + r.source.minutes * 60000 >= r.chosenAt)
-            : a.known,
-          a.scaleKnown ?? a.known,
-        );
-      const end = now + (mobile ? 3 : 8);
+      const [rise, run] = ratio.split('×');
+      const ordinateY = (j: number) =>
+        y(ordinate(r.price, scale, j - a.at, rise, run, r.sign as 1 | -1));
+      const firstY = ordinateY(initial),
+        knownY = ordinateY(known),
+        endY = ordinateY(end);
       if (!c.focus && k === selected)
-        rays += `<path d="M${x(initial)} ${y(valueAt(initial))}L${x(end)} ${y(valueAt(end))}L${x(end)} ${y(valueAt(initial))}Z" class="wash"/>`;
+        rays += `<path d="M${x(initial)} ${firstY}L${x(end)} ${endY}L${x(end)} ${firstY}Z" class="wash"/>`;
       rays +=
-        line([x(initial), y(valueAt(initial))], [x(known), y(valueAt(known))], 'before') +
-        line(
-          [x(known), y(valueAt(known))],
-          [x(end), y(valueAt(end))],
-          k === selected ? 'main-ray' : 'ray',
-        );
-      const tag = valueAt(end);
+        line([x(initial), firstY], [x(known), knownY], 'before') +
+        line([x(known), knownY], [x(end), endY], k === selected ? 'main-ray' : 'ray');
       if (
         !mobile &&
-        y(tag) > y0 + 12 &&
-        y(tag) < bottom - 18 &&
-        Math.abs(y(tag) - y(+r.last.close)) > 20
-      ) {
-        if ([2, 3, 4].includes(k) && Math.abs(y(tag) - y(valueAt(initial))) > 42)
-          rays += txt(x1 - 8, y(tag) - 9, ratios[k], 'end raytag');
-      }
+        endY > y0 + 12 &&
+        endY < bottom - 18 &&
+        Math.abs(endY - closing) > 20 &&
+        [2, 3, 4].includes(k) &&
+        Math.abs(endY - firstY) > 42
+      )
+        rays += txt(x1 - 8, endY - 9, ratio, 'end raytag');
     }
   }
   for (const [i, b] of list.entries()) {
     const j = start + i,
       xx = x(j),
-      yy = y(+b.high),
-      lowY = y(+b.low),
-      z = Math.min(11, Math.max(1, space * 0.64));
-    const cl = +b.close >= +b.open ? 'rise' : 'fall';
-    if (i && Date.parse(b.timestamp) - Date.parse(list[i - 1].timestamp) !== r.source.minutes * 60000)
-      bars += line([xx - space / 2, y0], [xx - space / 2, y1], 'break');
-    if (!c.contours)
+      open = y(b.open),
+      close = y(b.close),
+      z = Math.min(11, space * 0.64);
+    const cl = new Decimal(b.close).gte(b.open) ? 'rise' : 'fall';
+    if (
+      i &&
+      Date.parse(b.timestamp) - Date.parse(list[i - 1].timestamp) !== r.source.minutes * 60000
+    )
+      bars += line([x(j - 0.5), y0], [x(j - 0.5), y1], 'break');
+    if (!c.contours) {
+      bars += line([xx, y(b.high)], [xx, y(b.low)], cl);
       bars +=
-        line([xx, yy], [xx, lowY], cl) +
-        `<rect class="${cl}" x="${fix(xx - z / 2)}" y="${Math.min(y(+b.open), y(+b.close))}" width="${fix(z)}" height="${Math.max(1, Math.abs(y(+b.open) - y(+b.close)))}"/>`;
+        open === close
+          ? line([xx - z / 2, open], [xx + z / 2, open], cl)
+          : `<rect class="${cl}" x="${xx - z / 2}" y="${Math.min(open, close)}" width="${z}" height="${Math.abs(open - close)}"/>`;
+    }
     if (b.volume) {
       const size = ((y1 - bottom - 6) * Number(b.volume)) / maxVol;
-      bars += `<rect class="${cl} volume" x="${fix(xx - z / 2)}" y="${fix(y1 - size)}" width="${fix(z)}" height="${fix(size)}"/>`;
+      bars += `<rect class="${cl} volume" x="${xx - z / 2}" y="${y1 - size}" width="${z}" height="${size}"/>`;
     }
-    hints += `<rect x="${fix(xx - space / 2)}" y="0" width="${fix(space)}" height="${y1}" data-sv-bar="${j}" fill="transparent"/>`;
+    hints += `<rect x="${x(j - 0.5)}" y="0" width="${space}" height="${y1}" data-sv-bar="${j}" fill="transparent"/>`;
   }
   if (c.contours) {
     // A ribbon of trailing means, each drawn only after a full window.
     // Price marks and overlap decisions continue to use the decimal engine.
     let lines = '';
-    const sums = [0];
-    for (const b of r.b) sums.push(sums.at(-1)! + Number(b.close));
+    const sums = [new Decimal(0)];
+    const gaps = new Set<number>();
+    r.b.forEach((bar, j) => {
+      sums.push(sums.at(-1)!.plus(bar.close));
+      if (j && Date.parse(bar.timestamp) - Date.parse(r.b[j - 1].timestamp) !== r.source.minutes * 60000)
+        gaps.add(j);
+    });
     for (let n = Math.min(48, r.b.length); n >= 1; n--) {
       const first = Math.max(n - 1, start);
       let path = '';
       for (let j = first; j <= now; j++) {
-        const avg = (sums[j + 1] - sums[j + 1 - n]) / n;
-        path += (j === first ? 'M' : 'L') + x(j) + ' ' + y(avg);
+        const avg = sums[j + 1].minus(sums[j + 1 - n]).div(n);
+        path += (j === first || gaps.has(j) ? 'M' : 'L') + x(j) + ' ' + y(avg);
       }
       lines +=
         '<path data-window="' +
@@ -367,12 +374,11 @@ export function plot(r: Reading, o: Setup, c: ChartOptions) {
   }
   const guides = tool === 5 && !r.badRange ? r.box : tool === 0 ? r.ladder.map((x) => x.raw) : [];
   for (const v of guides)
-    if (!c.focus && +v >= min && +v <= max && v !== value)
-      rays += line([x0, y(+v)], [x1, y(+v)], 'before');
+    if (!c.focus && visible(v) && v !== value) rays += line([x0, y(v)], [x1, y(v)], 'before');
   if (!c.focus)
     for (const i of c.extra) {
       const v = r.levels[i];
-      if (v && v !== value && +v >= min && +v <= max) rays += line([x0, y(+v)], [x1, y(+v)], 'ghost');
+      if (v && v !== value && visible(v)) rays += line([x0, y(v)], [x1, y(v)], 'ghost');
     }
   if (!c.focus && (tool === 1 || tool === 0 || tool === 5)) {
     const labels =
@@ -388,7 +394,7 @@ export function plot(r: Reading, o: Setup, c: ChartOptions) {
     let lastLabel = -100;
     for (const item of labels) {
       if (item.price === null) continue;
-      const yy = y(+item.price);
+      const yy = y(item.price);
       if (yy < y0 + 9 || yy > bottom || Math.abs(lastLabel - yy) < 20) continue;
       if (tool === 1 && item.price !== value) rays += line([x0, yy], [x1, yy], 'before');
       if (!mobile) rays += txt(x0 + 4, yy - 7, item.name, 'axis raytag');
@@ -397,8 +403,8 @@ export function plot(r: Reading, o: Setup, c: ChartOptions) {
     if (tool === 5 && !r.badRange) {
       const left = x(start),
         right = x(now),
-        top = y(+r.high),
-        base = y(+r.low);
+        top = y(r.high),
+        base = y(r.low);
       for (let i = 0; i <= o.divisions; i++)
         rays += line(
           [left + ((right - left) * i) / o.divisions, base],
@@ -410,14 +416,14 @@ export function plot(r: Reading, o: Setup, c: ChartOptions) {
   }
   if (c.compare) {
     const alt = r.events.filter((e) => e.pivotAt !== a.at).at(-1);
-    if (alt) {
+    if (alt && visible(alt.price)) {
       rays +=
-        line([x0, y(+alt.price)], [x1, y(+alt.price)], 'ghost') +
-        txt(x0 + 4, y(+alt.price) - 10, 'Prior pivot ' + fmt(+alt.price), 'axis');
+        line([x0, y(alt.price)], [x1, y(alt.price)], 'ghost') +
+        txt(x0 + 4, y(alt.price) - 10, 'Prior pivot ' + fmt(alt.price), 'axis');
     }
   }
   if (a.at >= start && !o.base && tool !== 6 && tool !== 5 && tool !== 0) {
-    const yy = y(+a.price),
+    const yy = y(a.price),
       xx = x(a.at),
       dir = yy > (bottom + y0) / 2 ? -1 : 1;
     const labelX = Math.max(x0 + 6, xx - 19);
@@ -425,7 +431,7 @@ export function plot(r: Reading, o: Setup, c: ChartOptions) {
     if (!mobile && xx > x0 + 128 && a.at < now - 5)
       targets +=
         line([xx, yy], [labelX, yy + dir * 29], 'main-ray') +
-        txt(labelX - 4, yy + dir * 31, 'A · ' + fmt(+a.price), 'end raytag');
+        txt(labelX - 4, yy + dir * 31, 'A · ' + fmt(a.price), 'end raytag');
   }
   if (tool === 2 || c.extra.includes(2)) {
     const i = r.b.findIndex((v) => v.timestamp.slice(0, 10) >= r.when);
@@ -447,13 +453,16 @@ export function plot(r: Reading, o: Setup, c: ChartOptions) {
   function tag(yy: number, v: string, cl: string) {
     return `<g class="${cl}" ${cl === 'target' ? 'data-sv-act="why"' : ''}><rect x="${x1 + 2}" y="${yy - 11}" width="${w - x1 - 4}" height="22" rx="2"/>${txt((w + x1) / 2, yy + 0.2, v, 'middle')}</g>`;
   }
+  const lead = Math.max(x1 - 12, x(now + 0.5));
   if (value !== null && mark !== null && targetY !== null) {
     const yy = targetY;
     targets +=
-      line([x0, yy], [x1 - 12, yy], 'level') +
-      line([x1 - 12, yy], [x1, mark], 'main-ray') +
-      tag(mark, fmt(+value), 'target');
+      line([x0, yy], [lead, yy], 'level') +
+      line([lead, yy], [x1, mark], 'main-ray') +
+      tag(mark, scaleLabel(value), 'target');
   }
-  targets += line([x0, closing], [x1, closing], 'current') + tag(closing, fmt(+r.last.close), 'quote');
+  targets += line([x0, closing], [quote === closing ? x1 : lead, closing], 'current');
+  if (quote !== closing) targets += line([lead, closing], [x1, quote], 'current');
+  targets += tag(quote, relative ? 'Close' : fmt(r.last.close), 'quote');
   return `<svg xmlns="http://www.w3.org/2000/svg" class="sv-plot" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(r.source.market.symbol)} through ${esc(r.last.timestamp)}. ${count} completed bars. Select a candle to replay."><defs><clipPath id="sv-clip"><rect x="${x0}" y="0" width="${x1 - x0}" height="${bottom + 2}"/></clipPath></defs>${grid}<g clip-path="url(#sv-clip)">${rays}</g><g class="series">${bars}</g>${labels}${targets}${hints}<g id="sv-hair" visibility="hidden"><path stroke="var(--ink)" stroke-dasharray="3 4" d="M0 8V${y1}"/></g></svg>`;
 }

@@ -1,6 +1,7 @@
 import type { Study } from './store';
 import type { Dataset } from './data';
 import { fanBars, figure } from './exports';
+import { rotationLayers } from './figures';
 import { getMethod } from './catalog';
 import { Decimal, spiral } from './core';
 import { angleText, esc, grouped, icon, table } from './html';
@@ -106,6 +107,41 @@ export function inspector(st: Study, s: Snapshot, data?: Dataset) {
 }
 
 /** Update calculated content without replacing the control a pointer is moving to. */
+export function refreshBoard(st: Study, s: Snapshot, data?: Dataset) {
+  const board = document.querySelector('.desk-grid .drawing');
+  if (board) board.outerHTML = figureBoard(st, s, data);
+}
+
+function moveIndex(drawing: Element, st: Study, s: Snapshot) {
+  const svg = drawing.querySelector('svg.instrument-figure');
+  const guide = svg?.querySelector('[data-layer="guide"]');
+  const marker = svg?.querySelector('[data-layer="marker"]');
+  const title = svg?.querySelector('title');
+  const desc = svg?.querySelector('desc');
+  if (
+    !svg ||
+    !guide ||
+    !marker ||
+    !title ||
+    !desc ||
+    svg.getAttribute('data-projection') !== st.projection
+  )
+    return false;
+  const angle = s.inputs.angle;
+  const layers = rotationLayers({
+    angle,
+    projection: st.projection,
+    level: s.reading,
+    unitName: s.units,
+  });
+  svg.setAttribute('data-angle', angle);
+  title.textContent = layers.title;
+  desc.textContent = layers.description;
+  guide.innerHTML = layers.guide;
+  marker.innerHTML = layers.marker;
+  return true;
+}
+
 export function refreshReading(st: Study, s: Snapshot, data?: Dataset) {
   const out = document.getElementById('reading');
   if (!out) return;
@@ -122,8 +158,10 @@ export function refreshReading(st: Study, s: Snapshot, data?: Dataset) {
     input.removeAttribute('aria-invalid');
   }
   const drawing = document.querySelector('.drawing-body');
-  if (drawing && (!st.figureTable || s.methodId === 'fan'))
+  if (drawing && s.methodId === 'fan')
     drawing.innerHTML = st.figureTable ? figuresTable(st, s, data) : figure(st, s, data);
+  if (drawing && s.methodId === 'rotation' && !st.figureTable && !moveIndex(drawing, st, s))
+    drawing.innerHTML = figure(st, s, data);
   const levels = document.querySelectorAll<HTMLElement>('.level-cell');
   levels.forEach((cell, i) => {
     const rot = s.methodId === 'rotation';

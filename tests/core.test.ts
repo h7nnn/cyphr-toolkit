@@ -328,6 +328,42 @@ test('invalid OHLC, missing timestamps, duplicate intervals and corrupt data pro
   );
 });
 
+test('a missing split CSV time cannot turn an intraday observation into a midnight bar', async () => {
+  const report = await parseOHLC([
+    'Date,Time,Open,High,Low,Close',
+    '2025-01-01,00:00,2,3,1,2',
+    '2025-01-02,,2,3,1,2',
+  ].join('\n'));
+  assert.equal(report.dataset, null);
+  assert.equal(report.validRows, 1);
+  assert.match(report.errors[0], /Row 3.*time/i);
+});
+
+test('redundant CSV timestamps must describe the same UTC instant', async () => {
+  const report = await parseOHLC([
+    'timestamp,Date,Time,Open,High,Low,Close',
+    '2025-11-02T05:30Z,2025-11-02,01:30-04:00,2,3,1,2',
+    '2025-11-02T06:30Z,2025-11-02,01:30-04:00,2,3,1,2',
+  ].join('\n'));
+  assert.equal(report.dataset, null);
+  assert.equal(report.validRows, 1);
+  assert.match(report.errors[0], /Row 3.*timestamp/i);
+});
+
+test('CSV cadence review identifies intervals shorter than the declared bar length', async () => {
+  const csv = [
+    'timestamp,open,high,low,close',
+    '2025-01-01T00:00Z,2,3,1,2',
+    '2025-01-01T00:05Z,2,3,1,2',
+    '2025-01-01T00:20Z,2,3,1,2',
+    '2025-01-01T00:50Z,2,3,1,2',
+  ].join('\n');
+  const report = await parseOHLC(csv, { timeframe: '15m', adjustment: 'unadjusted' });
+  assert.equal(report.dataset?.bars.length, 4);
+  assert.ok(report.warnings.some((message) => /^1 .*shorter/.test(message)));
+  assert.ok(report.warnings.some((message) => /^1 .*longer/.test(message)));
+});
+
 test('10,000 bars round-trip locally through CSV, UTC normalization, checksum and fresh-record validation', async () => {
   const d = await syntheticDataset('23450', 10_000);
   assert.equal(d.bars.length, 10_000);

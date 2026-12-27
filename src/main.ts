@@ -1,3 +1,4 @@
+import { chartTape, chartLimit } from './chart-tape';
 import { studyEvidence } from './study-evidence';
 import { blindSchema,readBlindSetup,readMarketReview,reviewSchema,openBlind } from './blind-replay';
 import { checkedSetup, previousRule, setupHash, setupSchema } from './live-setup';
@@ -6,12 +7,7 @@ import './atlas.css';
 import { atlasDataset } from './atlas-dataset';
 import './method-directory.css';
 import './seven.css';
-import './meridian.css';
-import './relief.css';
-import './folio.css';
-import legacyExporter from '../public/atelier-bridge.js?raw';
-import corePrompt from '../CYPHR-Master-Prompt-v8.md?raw';
-import masterPrompt from '../CYPHR-Atlas-Master-Prompt-v2.md?raw';
+import './studio.css';
 import { Decimal, FieldError, positive } from './core';
 import { getMethod, resolveLegacy } from './catalog';
 import {
@@ -39,13 +35,14 @@ import {
 } from './store';
 import { build, snapshot, values, type Snapshot } from './model';
 import { cancelJob, catalogJob } from './jobs';
-import { portable, reopen, saveCSV, savePNG, previewStudyCard, plate } from './exports';
+import { portable, reopen, saveCSV, savePNG, previewStudyCard, mountCover, plate } from './exports';
 import {
   workspace,
   inspector,
   button,
   methodButton,
   refreshReading,
+  refreshBoard,
   syncAtlasForm,
 } from './workspace';
 import {
@@ -71,8 +68,11 @@ type Screen =
   | 'plate'
   | 'sourcebook'
   | 'retired'
+  | 'meridian'
+  | 'studio'
   | 'demo';
 const screens: Screen[] = [
+  'studio',
   'live',
   'intelligence',
   'methods',
@@ -83,6 +83,8 @@ const screens: Screen[] = [
   'overview',
 ];
 const names: Record<string, string> = {
+  studio: 'Chart',
+  meridian: 'Meridian',
   demo: 'Core Seven',
   live: 'Live',
   intelligence: 'Replay',
@@ -126,7 +128,7 @@ let trigger: HTMLElement | null = null,
 let stagedStudy: Awaited<ReturnType<typeof reopen>> | undefined;
 let stagedLegacy: LegacyImport | undefined;
 let importSerial = 0;
-let csvDestination: 'workspace' | 'intelligence' = 'workspace';
+let csvDestination: 'workspace' | 'intelligence' | 'studio' = 'workspace';
 const rawMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
 function toast(msg: string) {
   const el = document.getElementById('status')!;
@@ -157,7 +159,7 @@ function remember() {
     .catch(storageError);
 }
 function nav() {
-  return `<nav class="nav-main" id="main-navigation" aria-label="Main navigation">${screens.map((k) => `<a href="#/${k}" data-screen="${k}" ${screen === k ? 'aria-current="page"' : ''}>${names[k]}</a>`).join('')}</nav>`;
+  return `<nav class="nav-main" id="main-navigation" aria-label="Main navigation">${screens.map((k) => `<a href="#/${k}" data-screen="${k}" ${(screen === k || ((screen === 'demo' || screen === 'meridian') && k === 'studio')) ? 'aria-current="page"' : ''}>${names[k]}</a>`).join('')}</nav>`;
 }
 function setMenu(open: boolean, restoreFocus = false) {
   const button = document.getElementById('nav-toggle');
@@ -238,7 +240,7 @@ function cleanView() {
   dispose = undefined;
 }
 function shell() {
-  return `<header class="masthead"><div class="mast-inner"><a href="#/live" data-screen="live" class="brand" aria-label="CYPHR Graticule, live market tape">${mark(32)}<span>CYPHR</span></a><div class="mast-actions"><button class="search-btn" data-action="palette" aria-label="Search methods and commands">${icon('search', 16)}<span>Search</span><kbd>${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'} K</kbd></button><button class="icon-btn settings" data-action="settings" aria-label="Workspace settings">${icon('settings', 18)}</button></div><button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="main-navigation">Menu</button>${nav()}</div></header><main tabindex="-1" id="main" data-page="${screen}"></main><footer class="app-footer"><span><i class="online-dot"></i><span id="local-status">${esc(storageIssue || offlineState)}</span></span><span>CYPHR MERIDIAN / 4.0 · Decision support only.</span></footer>`;
+  return `<header class="masthead"><div class="mast-inner"><a href="#/studio" data-screen="studio" class="brand" aria-label="CYPHR Toolkit chart">${mark(32)}<span>CYPHR<span class="brand-sub">TOOLKIT</span></span></a><div class="mast-actions"><button class="search-btn" data-action="palette" aria-label="Search methods and commands">${icon('search', 16)}<span>Search</span><kbd>${navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'} K</kbd></button><button class="icon-btn settings" data-action="settings" aria-label="Workspace settings">${icon('settings', 18)}</button></div><button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="main-navigation">Menu</button>${nav()}</div></header><main tabindex="-1" id="main" data-page="${screen}"></main><footer class="app-footer"><span><i class="online-dot"></i><span id="local-status">${esc(storageIssue || offlineState)}</span></span><span>CYPHR TOOLKIT / 4.1 · Decision support only.</span></footer>`;
 }
 async function render() {
   const turn = ++viewSerial;
@@ -250,10 +252,22 @@ async function render() {
       ? study.method === 'rotation'
         ? 'Square of Nine'
         : getMethod(study.method)?.name
-      : (names[screen] ?? 'Archive')) + ' · CYPHR Meridian';
-  if (screen === 'demo') {
+      : (names[screen] ?? 'Archive')) + ' · CYPHR GRATICULE';
+  if (screen === 'demo' || screen === 'studio' || screen === 'meridian') {
     const m = await import('./live-view');
-    if (turn === viewSerial) dispose=m.mountExample(main,toast,location.hash);
+    if (turn !== viewSerial) return;
+    let local;
+    if (screen === 'studio' && data?.source === 'local' && location.hash !== '#/studio/example') {
+      try {
+        local = chartTape(data,study.fields.q,study.fields.tick);
+      } catch (error) {
+        main.innerHTML = `<section class="chart-unavailable"><h1>${esc(data.symbol)}</h1>
+        <p>${esc(rawMessage(error))} You can still use the full study in Replay.</p>
+        <div class="actions">${button('import','Import another file','upload')}<a href="#/intelligence">Replay</a><a href="#/studio/example">BTC example</a></div></section>`;
+        return;
+      }
+    }
+    dispose=m.mountChart(main,toast,location.hash,screen === 'studio',local,screen === 'meridian');
   } else if (screen === 'live') {
     const m = await import('./live-view');
     if (turn === viewSerial) dispose = m.mountLive(main, (sheet,market,minutes,id,replay) => openMarketStudy(sheet,market,minutes,id,replay?'intelligence':'workspace'), toast, selection => {liveSelection=selection;});
@@ -280,7 +294,10 @@ async function render() {
     main.innerHTML = workspace(study, result, data);
     syncAtlasForm();
   } else if (screen === 'overview') main.innerHTML = overview(study, studies, watch, history);
-  else if (screen === 'plate') main.innerHTML = plate(study, result, data, record);
+  else if (screen === 'plate') {
+    main.innerHTML = plate(study, result, data, record);
+    dispose = mountCover(main,study,result,data);
+  }
   else if (screen === 'retired')
     main.innerHTML = `<div class="page-kicker">Archive / Compatibility</div><div class="page-head"><div><h1>Retired method</h1><p>This archival entry has been retired. The price and time instruments remain available.</p></div></div>${methodButton('rotation', 'Open Square of Nine', 'primary-btn', 'arrow')}`;
   else if (screen === 'sourcebook') {
@@ -401,6 +418,8 @@ function followURL() {
     window.history.replaceState({}, '', routeHash('live'));
     goto('live', false); return;
   }
+  if (!part) { goto('studio',false); return; }
+  if (part === 'meridian') { goto('meridian',false); return; }
   if (part === 'demo') { goto('demo',false); return; }
   if (part === 'retired') { goto('retired', false); return; }
   if (part === 'workspace' && id && id !== study.method) {
@@ -498,7 +517,7 @@ function preferences() {
   showDialog(
     'settings',
     'Workspace settings',
-    `<label class="stack-field">Workspace appearance<select id="pref-theme">${options.map((x) => `<option value="${x}" ${prefs.theme === x ? 'selected' : ''}>${x === 'contrast' ? 'High contrast' : x[0].toUpperCase() + x.slice(1)}</option>`).join('')}</select></label><dl class="pairs"><dt>Storage</dt><dd>On this device · IndexedDB</dd><dt>Feed</dt><dd>Kraken spot for crypto and FX · Deriv OTC for gold</dd><dt>Build</dt><dd>${build}</dd></dl><div class="actions">${button('import', 'Import local file', 'upload')}${button('legacy-backup', 'Legacy backup', 'download')}${button('core-prompt', 'Meridian master prompt v8', 'download')}${button('master-prompt', 'Atlas research prompt v2', 'download')}</div><details><summary>Move records from Atelier</summary><p class="muted">Download the local exporter, review it, then run it on the original Atelier origin. Import the resulting redacted JSON here.</p><button class="btn" data-action="export-bridge">Download local exporter</button></details>`,
+    `<label class="stack-field">Workspace appearance<select id="pref-theme">${options.map((x) => `<option value="${x}" ${prefs.theme === x ? 'selected' : ''}>${x === 'contrast' ? 'High contrast' : x[0].toUpperCase() + x.slice(1)}</option>`).join('')}</select></label><dl class="pairs"><dt>Storage</dt><dd>On this device · IndexedDB</dd><dt>Feed</dt><dd>Kraken spot for crypto and FX · Deriv OTC for gold</dd><dt>Build</dt><dd>${build}</dd></dl><div class="actions"><a class="btn" href="#/meridian" data-screen="meridian">Meridian instruments</a>${button('import', 'Import local file', 'upload')}${button('legacy-backup', 'Legacy backup', 'download')}${button('core-prompt', 'Meridian master prompt v8', 'download')}${button('master-prompt', 'Atlas research prompt v2', 'download')}</div><details><summary>Move records from Atelier</summary><p class="muted">Download the local exporter, review it, then run it on the original Atelier origin. Import the resulting redacted JSON here.</p><button class="btn" data-action="export-bridge">Download local exporter</button></details>`,
   );
 }
 function conventions() {
@@ -509,21 +528,21 @@ function conventions() {
   );
 }
 function importDialog() {
-  csvDestination = screen === 'intelligence' ? 'intelligence' : 'workspace';
+  csvDestination = screen === 'intelligence' ? 'intelligence' : screen === 'studio' || screen==='demo' ? 'studio' : 'workspace';
   report = undefined;
   stagedStudy = undefined;
   stagedLegacy = undefined;
   showDialog(
     'import',
     'Import local data',
-    `<form id="import-form"><label class="stack-field">Study, replay or gold setup JSON, legacy backup, or OHLC CSV<input type="file" id="import-file" accept=".csv,.json,text/csv,application/json" required></label><details><summary>CSV normalization settings</summary><label class="stack-field">Symbol<input name="symbol" placeholder="Manual instrument"></label><label class="stack-field">Timeframe<input name="timeframe" value="1m"></label><label class="stack-field">Quote unit<input name="unit" value="points"></label><label class="stack-field">IANA zone<input name="timezone" value="UTC"></label><label class="stack-field">Adjustment status<select name="adjustment"><option>unspecified</option><option>unadjusted</option><option>adjusted</option></select></label></details><p class="muted">UTF-8 files up to 32 MiB and 100,000 bars. CSV requires timestamp, open, high, low and close. Volume is optional.</p><p class="dialog-error" role="status"></p><button class="primary-btn">Preview import ${icon('arrow', 16)}</button></form>`,
+    `<form id="import-form"><label class="stack-field">Study, replay or gold setup JSON, legacy backup, or OHLC CSV<input type="file" id="import-file" accept=".csv,.json,text/csv,application/json" required></label>${csvDestination==='studio'?'<p>Chart uses the latest '+chartLimit+' closed bars with UTC opening times on a 1m, 5m, 15m, 1H, 4H or 1D grid. Studies keeps the full file on this device.</p>':''}<details ${csvDestination==='studio'?'open':''}><summary>CSV normalization settings</summary><label class="stack-field">Symbol<input name="symbol" placeholder="Manual instrument"></label><label class="stack-field">Timeframe<input name="timeframe" value="1m"></label><label class="stack-field">Quote unit<input name="unit" value="points"></label><label class="stack-field">IANA zone<input name="timezone" value="UTC"></label><label class="stack-field">Adjustment status<select name="adjustment"><option>unspecified</option><option>unadjusted</option><option>adjusted</option></select></label></details><p class="muted">UTF-8 files up to 32 MiB and 100,000 bars. CSV requires timestamp, open, high, low and close. Volume is optional.</p><p class="dialog-error" role="status"></p><button class="primary-btn">Preview import ${icon('arrow', 16)}</button></form>`,
   );
 }
 async function acceptImported(
   st: Study,
   d?: Dataset,
   ev?: EvidenceRecord,
-  destination: StudyScreen = 'workspace',
+  destination: StudyScreen | 'studio' = 'workspace',
   openingView?: number,
 ) {
   const rs = snapshot(st, d);
@@ -606,10 +625,25 @@ async function previewImport(form: HTMLFormElement) {
     const preview = await parseOHLC(input.text, { ...opt, name: file.name });
     if (!current()) return;
     report = preview;
+    let chartOptions='';
+    if(csvDestination==='studio' && report.dataset) {
+      const d=report.dataset;
+      try {
+        const tape=chartTape(d,'1','0.01');
+        const places=tape.bars.reduce((p,b)=>Math.max(p,...[b.low,b.high,b.open,b.close].map(x=>new Decimal(x).dp())),2);
+        const suggested = new Decimal(10).pow(-places).toFixed();
+        chartOptions=`<p>Chart will open ${esc(d.symbol)} · ${esc(d.timeframe)} using the latest ${Math.min(chartLimit,d.bars.length)} bars. Confirm the instrument settings. The suggested tick uses file precision and may differ from the exchange tick.</p>
+        <label class="stack-field">Tick size<input id="chart-tick" value="${suggested}" inputmode="decimal"></label>
+        <label class="stack-field">Quote scale q<input id="chart-unit" value="1" inputmode="decimal"></label><p class="dialog-error" role="status"></p>`;
+      } catch(error) {
+        chartOptions=`<p>${esc(rawMessage(error))} Saving will open Workspace instead.</p>`;
+        csvDestination='workspace';
+      }
+    }
     showDialog(
       'import-report',
       'Normalization report',
-      `<p>${report.validRows} valid rows from ${report.sourceRows} source rows.</p>${[...report.errors, ...report.warnings].map((m) => `<p>${esc(m)}</p>`).join('')}${report.dataset ? `<dl class="pairs"><dt>Zone</dt><dd>${esc(report.dataset.timezone)}</dd><dt>Unit</dt><dd>${esc(report.dataset.unit)}</dd><dt>SHA-256</dt><dd>${esc(report.dataset.checksum)}</dd></dl>${button('confirm-csv', 'Save local dataset', 'check', 'primary-btn')}` : ''}`,
+      `<p>${report.validRows} valid rows from ${report.sourceRows} source rows.</p>${[...report.errors, ...report.warnings].map((m) => `<p>${esc(m)}</p>`).join('')}${report.dataset ? `<dl class="pairs"><dt>Zone</dt><dd>${esc(report.dataset.timezone)}</dd><dt>Unit</dt><dd>${esc(report.dataset.unit)}</dd><dt>SHA-256</dt><dd>${esc(report.dataset.checksum)}</dd></dl>${chartOptions}${button('confirm-csv', csvDestination==='studio'?'Save and open chart':'Save local dataset', 'check', 'primary-btn')}` : ''}`,
     );
     return;
   }
@@ -724,7 +758,7 @@ async function onAction(act: string, el: HTMLElement) {
     case 'next': {
       const step = new Decimal(study.fields.angle).div('22.5');
       const n = act === 'next' ? step.floor().plus(1) : step.ceil().minus(1);
-      await apply({ angle: n.times('22.5').toString() });
+      await apply({ angle: n.times('22.5').toString() }, false, undefined, true);
       const b = document.querySelector<HTMLElement>('[data-action="' + act + '"]');
       b?.focus({ preventScroll: true });
       return;
@@ -737,7 +771,7 @@ async function onAction(act: string, el: HTMLElement) {
       if (act === 'view-oblique' || act === 'view-plan')
         study.projection = act === 'view-plan' ? 'plan' : 'oblique';
       remember();
-      await render();
+      refreshBoard(study, result, data);
       document
         .querySelector<HTMLElement>('[data-action="' + act + '"]')
         ?.focus({ preventScroll: true });
@@ -753,16 +787,16 @@ async function onAction(act: string, el: HTMLElement) {
         );
       else study.zoom = Math.max(0.5, Math.min(4, study.zoom * (act === 'zoom-in' ? 1.25 : 0.8)));
       remember();
-      await render();
+      refreshBoard(study, result, data);
       return;
     case 'export-bridge':
-      download('atelier-bridge.js', legacyExporter, 'text/javascript;charset=utf-8');
+      download('atelier-bridge.js', (await import('./companions')).legacyExporter, 'text/javascript;charset=utf-8');
       return;
     case 'core-prompt':
-      download('CYPHR-Master-Prompt-v8.md', corePrompt, 'text/markdown;charset=utf-8');
+      download('CYPHR-Master-Prompt-v8.md', (await import('./companions')).corePrompt, 'text/markdown;charset=utf-8');
       return;
     case 'master-prompt':
-      download('CYPHR-Atlas-Master-Prompt-v2.md', masterPrompt, 'text/markdown;charset=utf-8');
+      download('CYPHR-Atlas-Master-Prompt-v2.md', (await import('./companions')).masterPrompt, 'text/markdown;charset=utf-8');
       return;
     case 'csv':
       saveCSV(study, result, data);
@@ -800,6 +834,11 @@ async function onAction(act: string, el: HTMLElement) {
         s.method = new Decimal(s.fields.price).gt(0) ? 'fan' : 'period-range-chart';
         if (s.method === 'period-range-chart') updateInputs(s, { inputSource: 'Attached dataset' });
         s.fields.bars = String(Math.min(24, d.bars.length - 1));
+        if(csvDestination==='studio') {
+          s.fields.tick=modal.querySelector<HTMLInputElement>('#chart-tick')!.value.trim();
+          s.fields.q=modal.querySelector<HTMLInputElement>('#chart-unit')!.value.trim();
+          chartTape(d,s.fields.q,s.fields.tick);
+        }
         await acceptImported(s, d, undefined, csvDestination);
       }
       return;
@@ -933,7 +972,7 @@ document.addEventListener('click', (e) => {
       return;
     }
     if (el.dataset.angle) {
-      await apply({ angle: el.dataset.angle });
+      await apply({ angle: el.dataset.angle }, false, undefined, true);
       return;
     }
     if (el.hasAttribute('data-run-command')) {

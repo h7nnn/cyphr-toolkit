@@ -713,3 +713,78 @@
     break-inside: avoid;
   }
 }
+
+/* Compare a reopened ledger with current scoring on the same observations. */
+.ev .ev-window thead th {
+  color: var(--ev-paper-muted);
+}
+.ev .ev-window .ev-scroll {
+  margin-bottom: 1.1rem;
+}
+.ev .ev-comparison {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  border-block: 1px solid var(--ev-rule);
+  padding: 1rem 0;
+  font-size: 0.95rem;
+}
+.ev .ev-comparison p {
+  max-width: 68ch;
+  margin-top: 0.35rem;
+  font: 400 0.85rem/1.45 var(--ev-sans);
+  color: var(--ev-muted);
+}
+.ev .ev-versions {
+  display: grid;
+  flex: 1 1 32rem;
+  min-width: 0;
+  max-width: 42rem;
+  grid-template-columns: 1fr 1fr;
+}
+.ev .ev-version {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.8rem;
+  background: transparent;
+  border: 1px solid var(--ev-rule);
+  font: 500 0.8rem/1.3 var(--ev-sans);
+  text-align: left;
+  color: var(--ev-ink);
+}
+.ev .ev-version span {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.2rem;
+  color: var(--ev-muted);
+}
+.ev .ev-version strong {
+  font: 500 0.8rem/1.3 var(--ev-mono);
+  color: var(--ev-ink);
+}
+.ev .ev-version[aria-pressed='true'] {
+  background: var(--ev-panel);
+  box-shadow: inset 0 2px var(--ev-accent);
+}
+.ev .ev-version[aria-pressed='true'] b {
+  color: var(--ev-accent);
+}
+@media (min-width: 760px) {
+  .ev .ev-window .ev-coordinates {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .ev .ev-version span {
+    display: grid;
+    font-size: 0.74rem;
+  }
+  .ev .ev-comparison > .ev-button {
+    width: 100%;
+    min-height: 44px;
+  }
+}

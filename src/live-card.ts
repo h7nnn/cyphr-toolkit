@@ -76,7 +76,7 @@ export function goldSetupCard(minutes: number, cutoff: number, options: AnchorOp
     reading: intervalLabel(minutes),
     readingLabel: 'Selected timeframe',
     unit: 'UTC candle boundaries',
-    chartTitle: c ? 'Manual candle settings' : 'Anchor construction',
+    chartTitle: c ? 'Manual candle settings' : 'Pivot rule / schematic',
     diagram: c ? undefined : 'pivot-rule',
     rows: c
       ? [

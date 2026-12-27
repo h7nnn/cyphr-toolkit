@@ -1,4 +1,4 @@
-"""Package a verified checkout after building, generating the register and running test:seven."""
+"""Package a verified checkout after building, generating the register and running test:seven and test:cards."""
 import hashlib
 import os
 import subprocess
@@ -8,7 +8,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 root = Path(__file__).resolve().parents[1]
 out = root / 'release'
 proof = Path(os.environ.get('CYPHR_QA_PROOF', root / 'proof/core-seven')).resolve()
-prefix = 'CYPHR-Meridian-4.0.0'
+prefix = 'CYPHR-Toolkit-4.1.0'
 web = out / (prefix + '-DEPLOY.zip')
 full = out / (prefix + '.zip')
 source = out / (prefix + '-Source.zip')
@@ -36,6 +36,11 @@ items = [
 ]
 items.extend((p, 'docs/' + p.name) for p in sorted((root / 'docs').glob('*.md')))
 items.extend((p, 'Screens/' + p.name) for p in captures)
+for name in ('golden-node', 'golden-portrait', 'chart-noir', 'table-square', 'study-noir'):
+    path = root / 'proof/exports' / (name + '.png')
+    if not path.is_file():
+        raise SystemExit('Missing card from npm run test:cards: ' + name)
+    items.append((path, 'Cards/' + path.name))
 def digest(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 with ZipFile(full, 'w', ZIP_DEFLATED, compresslevel=9) as archive:

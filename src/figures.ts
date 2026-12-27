@@ -352,22 +352,41 @@ function rotationIndex(
   return { guide, marker };
 }
 
-export function rotationFigure(options: RotationFigureOptions): string {
-  const id = prefix(options.id ?? 'rotation');
-  const plan = options.projection === 'plan';
+// Only two projections exist. Everything except the guide and the degree
+// index belongs to the stationary dial and can be shared by screen and plate.
+function buildDial(plan: boolean) {
   const cam = dialCamera(plan);
+  return { cam, cells: drawSpiral(cam, plan), ruler: instrumentRuler(cam, plan) };
+}
+const dials = new Map<boolean, ReturnType<typeof buildDial>>();
+export function rotationLayers(options: RotationFigureOptions) {
+  const plan = options.projection === 'plan';
+  let dial = dials.get(plan);
+  if (!dial) {
+    dial = buildDial(plan);
+    dials.set(plan, dial);
+  }
   const angle = new Decimal(options.angle);
   if (!angle.isFinite()) throw new Error('Rotation angle must be finite.');
-  const cells = drawSpiral(cam, plan);
-  const index = rotationIndex(cam, plan, angle, cells.origin);
+  const { guide, marker } = rotationIndex(dial.cam, plan, angle, dial.cells.origin);
   const value = angleText(angle);
+  const title = 'Square of Nine, ' + value;
   const description = `A 9 by 9 integer spiral in ${options.projection} projection. Centre 1, 2 east, 3 northeast, 9 southeast. The outer index measures ${value} counterclockwise from east for positive rotation.${options.level ? ' Constructed level ' + options.level + ' ' + (options.unitName ?? 'points') + '.' : ''}`;
+  return { dial, title, description, guide, marker };
+}
+
+export function rotationFigure(options: RotationFigureOptions): string {
+  const { dial, title, description, guide, marker } = rotationLayers(options);
   return page(
-    id,
-    'Square of Nine, ' + value,
+    prefix(options.id ?? 'rotation'),
+    title,
     description,
-    instrumentRuler(cam, plan) + cells.plates + index.guide + cells.numerals + index.marker,
-    `data-projection="${plan ? 'plan' : 'oblique'}" data-angle="${xml(options.angle)}"`,
+    dial.ruler +
+      dial.cells.plates +
+      `<g data-layer="guide">${guide}</g>` +
+      dial.cells.numerals +
+      `<g data-layer="marker">${marker}</g>`,
+    `data-projection="${options.projection === 'plan' ? 'plan' : 'oblique'}" data-angle="${xml(options.angle)}"`,
   );
 }
 

@@ -1,17 +1,25 @@
 # Architecture
 
-CYPHR Graticule (`h7nnn/cyphr-toolkit`) is built as a local-first, zero-backend static application. Every calculation, tape replay, CSV/JSON normalization pass, and export runs directly inside the user's browser with zero network calls to external market proxies.
+CYPHR Toolkit is a local-first static application. Chart, CSV normalization, study replay, analysis and exports run in the browser. The separate Live route requests Kraken and Deriv directly under the production content security policy. Provider outages leave the feed status visible. The synthetic lesson is a separate data source.
 
 ## System Data Flow
 
 ```mermaid
 flowchart LR
-  A[User CSV / Study JSON / Seeded Tape] --> B[UTF-8 Validator & Normalizer<br/>max 32 MiB · 100k bars]
-  B --> C[Local Web Worker<br/>decimal.js 10.6.0 Engine]
-  C --> D[As-of Intelligence Desk<br/>53 Instruments & Sourcebook]
-  D --> E[Exports<br/>CSV · 3840x2160 PNG · PDF · Checksummed JSON]
-  C -. Cross-checked by .-> F[Python Mathematical Oracle<br/>scripts/oracle.py]
+  A[CSV or study JSON] --> B[Validation and UTC normalization]
+  B --> C[IndexedDB studies]
+  C --> D[Archive replay and evidence workers]
+  C --> E[Chart adapter up to 720 bars]
+  F[Kraken or Deriv] --> G[Validated closed candles]
+  G --> H[Core Seven reading through cursor]
+  E --> H
+  I[Explicit synthetic lesson] --> H
+  H --> J[Decimal coordinates and SVG candles]
+  H --> K[Close concentration and WebGL2 or Canvas]
+  H --> L[Calculation inspector and tool tables]
 ```
+
+The camera and rendering buffers have no role in price calculations. Read the [surface model](docs/close-field.md), [independent arithmetic checks](docs/verification-seven.md) and [market contracts](docs/live-markets.md). Archive replay runs in a worker for studies of 2,048 bars or more when available. The chart keeps a bounded window and recomputes the mesh only when its observations change.
 
 ## Dual Build Pipeline
 
@@ -37,6 +45,6 @@ Running `npm run build` executes five sequential verification and packaging step
 
 ## Core Invariants
 
-- **No floating-point drift:** Price detents, Square of Nine projections, and angle fans use `decimal.js` and are cross-checked against `scripts/oracle.py`.
-- **No lookahead bias:** Physical study slices truncate the embedded dataset at the selected replay cutoff bar so downstream findings only see past observations.
+- **Decimal prices** — Price detents, Square of Nine projections, and angle fans use `decimal.js` and are cross-checked against `scripts/oracle.py`.
+- **Replay cutoffs** — Physical study slices truncate the embedded dataset at the selected replay cutoff bar so downstream findings only see past observations.
 - **Static security boundary:** Production headers in `vercel.json` enforce `default-src 'none'; script-src 'self'; frame-ancestors 'none'`, HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, COOP, and CORP. Stored research fields are encoded before rendering.

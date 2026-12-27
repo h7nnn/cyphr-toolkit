@@ -1,5 +1,6 @@
 /* Meridian — an instrument and a working chart on the same tape. */
-:root {
+:root:where(:has(.sv #field)) {
+& {
   --headline: Tomorrow, sans-serif;
   --verm: #62ffd4;
   --oxide: #006951;
@@ -8,7 +9,7 @@
   --nav-h: clamp(72px, 8.8svh, 96px);
   --strip-h: clamp(74px, 9svh, 115px);
 }
-html:root[data-theme='light'] {
+&:root[data-theme='light'] {
   --desk: #f6f1e9;
   --panel: #fffaf3;
   --deeper: #ece6dc;
@@ -24,7 +25,7 @@ html:root[data-theme='light'] {
   --p-rule: #cbc2b5;
   --print: #8c310d;
 }
-html:root[data-theme='dark'] {
+&:root[data-theme='dark'] {
   --desk: #141310;
   --panel: #1d1b18;
   --deeper: #110f0d;
@@ -37,36 +38,36 @@ html:root[data-theme='dark'] {
   --oxide: #62ffd4;
   --brass: #62ffd4;
 }
-:root[data-theme='contrast'] {
+&[data-theme='contrast'] {
   --verm: #8fffdc;
   --oxide: #8fffdc;
 }
 @media (prefers-color-scheme: dark) {
-  :root[data-theme='system'] {
+  &[data-theme='system'] {
     --verm: #62ffd4;
     --oxide: #62ffd4;
   }
 }
-:root body:has(.sv) {
+& body:has(.sv) {
   --gutter: var(--rail);
   overflow-x: clip;
   padding-bottom: 0;
 }
-:root body:has(.sv) :is(main, .mast-inner, .app-footer) {
+& body:has(.sv) :is(main, .mast-inner, .app-footer) {
   max-width: 2180px;
 }
-:root body:has(.sv) main {
+& body:has(.sv) main {
   padding: 0 var(--rail);
 }
-html body .masthead {
+& body .masthead {
   border-bottom: 0;
   background: var(--desk);
   color: var(--ink);
   position: relative;
   z-index: 4;
 }
-html body:has(.sv) .mast-inner,
-html body .mast-inner {
+& body:has(.sv) .mast-inner,
+& body .mast-inner {
   position: relative;
   padding: 0 var(--rail);
   min-height: var(--nav-h);
@@ -83,16 +84,16 @@ html body .mast-inner {
   background: var(--ink);
   opacity: 0.54;
 }
-html body .mast-inner .brand,
-html body:has(.sv) .mast-inner .brand {
+& body .mast-inner .brand,
+& body:has(.sv) .mast-inner .brand {
   color: var(--ink);
   font: 400 36px/0.99 var(--headline);
   letter-spacing: 0.008em;
   gap: 11px;
   align-items: center;
 }
-html body .masthead .brand .brandmark,
-html body:has(.sv) .brand .brandmark {
+& body .masthead .brand .brandmark,
+& body:has(.sv) .brand .brandmark {
   width: 34px;
   height: 34px;
   mix-blend-mode: normal;
@@ -102,34 +103,34 @@ html body:has(.sv) .brand .brandmark {
 .masthead .brand:hover .brandmark {
   transform: rotate(90deg);
 }
-html .masthead .nav-main {
+& .masthead .nav-main {
   gap: clamp(14px, 2.2vw, 48px);
   order: 0;
 }
-html .nav-main a {
+& .nav-main a {
   color: var(--ink);
   font: 540 clamp(13px, 1vw, 16px) / 1 var(--sans);
   letter-spacing: -0.02em;
   transition: color 0.22s;
 }
-html .nav-main a:hover,
-html .nav-main a[aria-current],
-html:root[data-theme='dark'] .nav-main a[aria-current] {
+& .nav-main a:hover,
+& .nav-main a[aria-current],
+&:root[data-theme='dark'] .nav-main a[aria-current] {
   color: var(--oxide);
 }
-html .nav-main a[aria-current]:after,
-html:root[data-theme='dark'] .nav-main a[aria-current]:after {
+& .nav-main a[aria-current]:after,
+&:root[data-theme='dark'] .nav-main a[aria-current]:after {
   height: 2px;
   background: var(--verm);
   z-index: 1;
   bottom: 0;
 }
-html .masthead .mast-actions {
+& .masthead .mast-actions {
   margin-left: 0;
   gap: 12px;
   order: 1;
 }
-html body .masthead .mast-inner .mast-actions .search-btn {
+& body .masthead .mast-inner .mast-actions .search-btn {
   background: transparent;
   color: var(--ink);
   border: none;
@@ -148,7 +149,7 @@ html body .masthead .mast-inner .mast-actions .search-btn {
 .masthead .nav-toggle {
   order: 2;
 }
-html:root[data-theme] .sv {
+&:root[data-theme] .sv {
   --ghost: color-mix(in srgb, var(--ink) 8%, var(--desk));
   --hair: var(--rule);
   --metal: var(--muted);
@@ -502,31 +503,31 @@ html:root[data-theme] .sv {
   display: none;
 }
 
-html body .masthead :is(.nav-toggle, .mast-actions .settings) {
+& body .masthead :is(.nav-toggle, .mast-actions .settings) {
   color: var(--ink);
   border-color: var(--edge);
 }
-html body .masthead :is(.nav-toggle, .mast-actions .settings):hover {
+& body .masthead :is(.nav-toggle, .mast-actions .settings):hover {
   color: var(--oxide);
   border-color: currentColor;
 }
-html body .masthead :focus-visible {
+& body .masthead :focus-visible {
   outline-color: var(--oxide);
 }
-html:root[data-theme] .masthead {
+&:root[data-theme] .masthead {
   background: var(--desk);
   border: none;
 }
-html:root[data-theme] .masthead .brandmark {
+&:root[data-theme] .masthead .brandmark {
   mix-blend-mode: normal;
 }
-html:root[data-theme] .masthead .nav-main a {
+&:root[data-theme] .masthead .nav-main a {
   color: var(--ink);
 }
-html:root[data-theme] .masthead .nav-main a:is(:hover, [aria-current]) {
+&:root[data-theme] .masthead .nav-main a:is(:hover, [aria-current]) {
   color: var(--oxide);
 }
-html .md-cover .md-measure {
+& .md-cover .md-measure {
   max-width: 100%;
 }
 .md-intro .sv-result small {
@@ -537,7 +538,7 @@ html .md-cover .md-measure {
 .md-intro .sv-result button {
   font-weight: 400;
 }
-html:root[data-theme='light'] .md-intro .sv-result button {
+&:root[data-theme='light'] .md-intro .sv-result button {
   color: #006951;
 }
 .md-intro .sv-result:has(.md-long) small {
@@ -590,7 +591,7 @@ html:root[data-theme='light'] .md-intro .sv-result button {
   margin: 0 calc(-1 * var(--rail));
   padding: clamp(24px, 4svh, 56px) var(--rail) clamp(12px, 2svh, 34px);
 }
-:root[data-theme='contrast'] .md-market {
+&[data-theme='contrast'] .md-market {
   --hair: #bcb7b1;
   --metal: #fff;
   --shine: #8fffdc;
@@ -804,19 +805,19 @@ html:root[data-theme='light'] .md-intro .sv-result button {
 .sv.focused .md-market .sv-canvas {
   min-height: clamp(405px, 62svh, 970px);
 }
-:root[data-theme] .md-market .sv-plot .rise {
+&[data-theme] .md-market .sv-plot .rise {
   fill: var(--ink);
   stroke: var(--ink);
 }
-:root[data-theme] .md-market .sv-plot .fall {
+&[data-theme] .md-market .sv-plot .fall {
   fill: #88918e;
   stroke: #88918e;
 }
-:root[data-theme] .md-market .sv-plot .series rect {
+&[data-theme] .md-market .sv-plot .series rect {
   stroke: none;
 }
-:root[data-theme] .md-market .sv-plot .quote text,
-:root[data-theme] .md-market .sv-plot .target text {
+&[data-theme] .md-market .sv-plot .quote text,
+&[data-theme] .md-market .sv-plot .target text {
   fill: var(--desk);
 }
 .sv .sv-dialog {
@@ -1018,11 +1019,11 @@ html:root[data-theme='light'] .md-intro .sv-result button {
 }
 
 @media (min-width: 851px) and (max-width: 1200px) {
-  html body:has(.sv) .mast-inner,
-  html body .mast-inner {
+  & body:has(.sv) .mast-inner,
+  & body .mast-inner {
     gap: 14px;
   }
-  html .masthead .nav-main {
+  & .masthead .nav-main {
     gap: clamp(11px, 1.5vw, 19px);
   }
   .mast-actions .search-btn kbd {
@@ -1030,7 +1031,7 @@ html:root[data-theme='light'] .md-intro .sv-result button {
   }
 }
 @media (min-width: 701px) and (max-width: 1050px) {
-  :root {
+  & {
     --rail: 3.45vw;
     --strip-h: 67px;
   }
@@ -1085,7 +1086,7 @@ html:root[data-theme='light'] .md-intro .sv-result button {
   }
 }
 @media (max-height: 800px) and (min-width: 701px) {
-  :root {
+  & {
     --nav-h: 64px;
     --strip-h: 66px;
   }
@@ -1108,45 +1109,45 @@ html:root[data-theme='light'] .md-intro .sv-result button {
   }
 }
 @media (max-width: 850px) {
-  :root {
+  & {
     --nav-h: 61px;
   }
-  html body:has(.sv) .mast-inner,
-  html body .mast-inner {
+  & body:has(.sv) .mast-inner,
+  & body .mast-inner {
     gap: 0 8px;
     grid-template-rows: var(--nav-h) auto;
   }
-  html .masthead .mast-inner .mast-actions {
+  & .masthead .mast-inner .mast-actions {
     gap: 0;
   }
-  html body .mast-inner .brand,
-  html body:has(.sv) .mast-inner .brand {
+  & body .mast-inner .brand,
+  & body:has(.sv) .mast-inner .brand {
     font-size: 30px;
     gap: 8px;
   }
-  html body .masthead .brand .brandmark,
-  html body:has(.sv) .brand .brandmark {
+  & body .masthead .brand .brandmark,
+  & body:has(.sv) .brand .brandmark {
     width: 29px;
     height: 29px;
   }
-  html body .masthead .nav-toggle {
+  & body .masthead .nav-toggle {
     min-height: 36px;
     border: 1px solid var(--edge);
   }
-  html .masthead .nav-main {
+  & .masthead .nav-main {
     gap: 0 18px;
     border-top: none;
     padding-block: 4px 18px;
   }
-  html .masthead .nav-main a {
+  & .masthead .nav-main a {
     border-bottom-color: var(--rule);
   }
-  html .masthead .nav-main a[aria-current]:after {
+  & .masthead .nav-main a[aria-current]:after {
     display: none;
   }
 }
 @media (max-width: 700px) {
-  :root {
+  & {
     --rail: clamp(16px, 5vw, 28px);
     --strip-h: 60px;
     --nav-h: 60px;
@@ -1318,17 +1319,17 @@ html:root[data-theme='light'] .md-intro .sv-result button {
   }
 }
 @media (max-width: 370px) {
-  :root {
+  & {
     --nav-h: 56px;
     --strip-h: 55px;
     --rail: 13px;
   }
-  html body .mast-inner .brand,
-  html body:has(.sv) .mast-inner .brand {
+  & body .mast-inner .brand,
+  & body:has(.sv) .mast-inner .brand {
     font-size: 27px;
   }
-  html body .masthead .brand .brandmark,
-  html body:has(.sv) .brand .brandmark {
+  & body .masthead .brand .brandmark,
+  & body:has(.sv) .brand .brandmark {
     width: 25px;
     height: 25px;
   }
@@ -1392,7 +1393,7 @@ html:root[data-theme='light'] .md-intro .sv-result button {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  html * {
+  & * {
     animation-duration: 0.001ms !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
@@ -1424,22 +1425,22 @@ html:root[data-theme='light'] .md-intro .sv-result button {
 }
 
 /* Research pages share the type scale of the instrument, while giving long tables their own measure. */
-:root[data-theme] {
+&[data-theme] {
   --sheet-blue: #201e1a;
   --blue: var(--oxide);
   --ink-dark: var(--ink);
 }
-:root[data-theme='system'] {
+&[data-theme='system'] {
   --accent: var(--oxide);
 }
-:root[data-theme='light'] .md-assembly.is-open .md-motion-note {
+&[data-theme='light'] .md-assembly.is-open .md-motion-note {
   color: #342b21;
 }
-html body .masthead .mast-inner {
+& body .masthead .mast-inner {
   max-width: 2180px;
 }
-html body main:not(:has(.sv)),
-html body .app-footer {
+& body main:not(:has(.sv)),
+& body .app-footer {
   max-width: 2180px;
   padding-inline: var(--rail);
 }
@@ -1451,8 +1452,8 @@ html
   main:not(:has(.sv))
   :is(.page-title, .page-head, .ev-header, .dir-header, .sb-heading, .cover-type, .empty-intel)
   h1,
-html body main:not(:has(.sv)) > h1,
-html body .lt-desk .lt-mast .lt-identity #lt-instrument {
+& body main:not(:has(.sv)) > h1,
+& body .lt-desk .lt-mast .lt-identity #lt-instrument {
   font: 400 clamp(48px, 6.35vw, 136px) / 1.055 var(--headline);
   letter-spacing: -0.016em;
   word-spacing: 0;
@@ -1463,10 +1464,10 @@ html body .lt-desk .lt-mast .lt-identity #lt-instrument {
 main:not(:has(.sv)) :is(.page-head, .ev-header, .sb-heading) {
   padding-block: 15px 26px;
 }
-html body main:not(:has(.sv)) .cover-type h1 {
+& body main:not(:has(.sv)) .cover-type h1 {
   font-size: clamp(44px, 5.72vw, 124px);
 }
-html body main:not(:has(.sv)) .dir-header h1 {
+& body main:not(:has(.sv)) .dir-header h1 {
   font-size: clamp(50px, 8.25vw, 172px);
 }
 main :is(.dir-header, .page-head, .page-title, .ev-header, .atlas-rubric) {
@@ -1509,7 +1510,7 @@ main .dir-section-heading h2,
   text-transform: uppercase;
   letter-spacing: 0;
 }
-html body .sb-shell {
+& body .sb-shell {
   --sb-paper: var(--desk);
   --sb-back: var(--deeper);
   --sb-ink: var(--ink);
@@ -1560,7 +1561,7 @@ main .lt-desk {
   --chart-paper: #fffbf4;
   --chart-rule: #c6bfb7;
 }
-:root[data-theme='dark'] main .lt-desk {
+&[data-theme='dark'] main .lt-desk {
   --anchor-paper: #292620;
   --anchor-gold: #62ffd4;
 }
@@ -1605,7 +1606,7 @@ main .lt-desk {
 .md-research button:hover {
   color: var(--oxide);
 }
-html body .lt-desk .lt-mast .lt-identity #lt-instrument {
+& body .lt-desk .lt-mast .lt-identity #lt-instrument {
   font-size: clamp(44px, 5.4vw, 114px);
 }
 .lt-desk #lt-quote {
@@ -1702,7 +1703,7 @@ main .primary-btn:active,
   .lt-desk .lt-board:not(:has(.lt-inspect[open])) #lt-summary-price {
     text-align: right;
   }
-  html body main:not(:has(.sv)) .cover-type h1 {
+  & body main:not(:has(.sv)) .cover-type h1 {
     font-size: clamp(40px, 6.35vw, 92px);
   }
 }
@@ -1721,7 +1722,7 @@ main .primary-btn:active,
     h1 {
     font-size: clamp(40px, 11vw, 64px);
   }
-  html body main:not(:has(.sv)) .cover-type h1 {
+  & body main:not(:has(.sv)) .cover-type h1 {
     font-size: clamp(40px, 12.8vw, 79px);
   }
   .md-research button {
@@ -1743,7 +1744,7 @@ main .primary-btn:active,
   .lt-desk .lt-board:not(:has(.lt-inspect[open])) #lt-summary-price {
     font-size: 30px;
   }
-  html body .lt-desk .lt-mast .lt-identity #lt-instrument {
+  & body .lt-desk .lt-mast .lt-identity #lt-instrument {
     font-size: clamp(32px, 8.5vw, 47px);
   }
   .lt-desk #lt-quote {
@@ -1763,7 +1764,7 @@ main .primary-btn:active,
   }
 }
 @media print {
-  html body main:not(:has(.sv)) {
+  & body main:not(:has(.sv)) {
     padding: 0;
     max-width: none;
   }
@@ -1786,4 +1787,5 @@ main .primary-btn:active,
 }
 #md-stamp:empty {
   display: none;
+}
 }

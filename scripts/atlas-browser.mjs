@@ -352,8 +352,7 @@ try {
     for (const target of [9990, 8000, 1400, 4000, 3999]) {
       input.value = String(target);
       input.dispatchEvent(new Event('input', { bubbles: true }));
-      // Reproduce an older worker response writing the prior value between
-      // selection and paint. The last user input must win this race.
+      // A draw from the preceding worker job can reflect its old value before the next frame.
       if (target === 3999) input.value = '4000';
       await tick();
     }

@@ -1,14 +1,17 @@
 import { reliefMarkup, mountRelief } from './relief';
 import './seven.css';
+import { mountField } from './field-view';
+import { numberFields, rotation } from './core';
 import './meridian.css';
 import { planar, type Setting } from './meridian-face';
-import { rotation } from './core';
+import './relief.css';
 import { esc, table, csv, download } from './html';
-import { markets, intervals, intervalLabel, type Market } from './live-feed';
+import { markets, intervals, intervalLabel } from './live-feed';
 import {
   D,
   calendar,
   compareLevel,
+  compactPrice,
   dayCounts,
   defaults,
   example,
@@ -17,6 +20,7 @@ import {
   kinds,
   names,
   pretty,
+  price,
   ratios,
   readSeven,
   sets,
@@ -27,18 +31,19 @@ import {
   type Tape,
 } from './seven';
 import { emblem, glyph, instrument, plot } from './seven-art';
+import { chartCoordinates, chartZoom } from './seven-coordinates';
 import { capture } from './seven-print';
 import { simple, changeText, answer, fromImage, listen, type Intent } from './seven-ask';
 import { monitor } from './seven-watch';
 
 const button = (action: string, label: string, g = '', cl = '', accessible = '') =>
   `<button type="button" class="${cl}" data-sv-act="${action}" ${accessible ? 'aria-label="' + esc(accessible) + '" title="' + esc(accessible) + '"' : ''}>${g ? glyph(g) : ''}${label}</button>`;
-const control = (action: string, g: string, label: string) => button(action, '', g, 'sv-icon', label);
+const control = (action: string, g: string, label: string) =>
+  button(action, '', g, 'sv-icon', label);
 const option = (value: string, label: string, selected: boolean) =>
   `<option value="${esc(value)}" ${selected ? 'selected' : ''}>${esc(label)}</option>`;
 const time = (ms: number) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
 const title = (i: number) => '0' + (i + 1);
-const price = (r: Reading, p: string | null | undefined) => (p == null ? '—' : pretty(p, r.dp));
 const controls = [
   'Ladder tier',
   'Rotation',
@@ -49,19 +54,57 @@ const controls = [
   'Cipher',
 ];
 function details(r: Reading, o: Setup, t: number) {
-  const p = price(r, r.price),
-    d = price(r, r.levels[t]);
-  return (
-    [
-      `${r.frame} open ${price(r, r.open)} · ${r.ladder[o.tier]?.label ?? 'open unavailable'}`,
-      `(√(${p} / ${r.unit}) ${o.angle < 0 ? '−' : '+'} ${Math.abs(o.angle)} / 180 × ${o.multiplier})² × ${r.unit}`,
-      `${r.date} + ${o.days} calendar days, UTC`,
-      `(√(${p} / ${r.unit}) ${o.ring < 0 ? '−' : '+'} ${Math.abs(o.ring)})² × ${r.unit}`,
-      `${p} ${r.sign < 0 ? '−' : '+'} ${r.bars} × ${r.scale ? D(r.scale).toSignificantDigits(7) : 'unavailable'} × ${ratios[o.ratio].replace('×', '/')}`,
-      `${price(r, r.low)} + (${price(r, r.high)} − ${price(r, r.low)}) × ${o.fraction}/${o.divisions}`,
-      `${r.chars.letters.join('')} · Pythagorean ${r.chars.py.root}, Chaldean ${r.chars.ch.root}`,
-    ][t] + (t !== 2 && t !== 6 ? ' = ' + d : '')
-  );
+  const p = r.price;
+  const tier = r.ladder[o.tier];
+  const formula = [
+    tier
+      ? `${r.open} × (1 + ${tier.offset} × ${tier.factor} × ${o.offset})`
+      : 'Period open unavailable',
+    `(√(${p} / ${r.unit}) ${o.angle < 0 ? '−' : '+'} ${Math.abs(o.angle)} / 180 × ${o.multiplier})² × ${r.unit}`,
+    `${r.date} + ${o.days} calendar days, UTC`,
+    `(√(${p} / ${r.unit}) ${o.ring < 0 ? '−' : '+'} ${Math.abs(o.ring)})² × ${r.unit}`,
+    `${p} ${r.sign < 0 ? '−' : '+'} ${r.bars} × ${r.scale ?? 'unavailable'} × ${ratios[o.ratio].replace('×', '/')}`,
+    r.badRange
+      ? 'Invalid range'
+      : `${r.low} + (${r.high} − ${r.low}) × ${o.fraction}/${o.divisions}`,
+    `${r.chars.letters.join('')} · Pythagorean ${r.chars.py.root}, Chaldean ${r.chars.ch.root}`,
+  ][t];
+  const level = r.levels[t];
+  if (level === null) return formula;
+  const sign = D(level).eq(D(level).toDecimalPlaces(r.dp)) ? ' = ' : ' ≈ ';
+  return formula + sign + price(r, level);
+}
+
+function trace(r: Reading, t: number) {
+  const value = r.levels[t];
+  const root = t === 1 ? r.v : t === 3 ? r.square : undefined;
+  const tick = r.source.market.tick;
+  const parts: string[] = [];
+  if (root) {
+    parts.push(
+      row('Quote unit q', r.unit),
+      row('Scaled root', root.baseRoot),
+      row('Signed shift', root.shift),
+      row('Shifted root', root.root),
+    );
+  }
+  if (value !== null) {
+    const snapped = root?.tickSnapped ?? numberFields(value, tick, r.dp).tickSnapped;
+    parts.push(
+      row('Calculated price', value),
+      row('Tick size', tick),
+      row('Nearest tick', snapped),
+      row('Candle low', r.last.low),
+      row('Candle high', r.last.high),
+      row('Gap to candle', compareLevel(r, t)!.dist),
+    );
+  }
+  if (!parts.length) return '';
+  const explanation =
+    value === null
+      ? 'The shifted root fell below zero. No level is defined.'
+      : 'Values use up to 50 significant digits. The candle comparison uses the calculated price before display rounding. The nearest tick uses half-even rounding.';
+  return `<details class="sv-precision"><summary>Calculation precision</summary><div class="sv-values">${parts.join('')}</div><p>${explanation}</p></details>`;
 }
 export function readingText(r: Reading, o: Setup, t: number) {
   if (t === 6) return 'These are letter values only. They never count as price evidence.';
@@ -88,7 +131,7 @@ export function readingText(r: Reading, o: Setup, t: number) {
         : count !== cmp.distinct
           ? cmp.distinct + ' distinct calculations.'
           : '';
-    return [count + ' tools at ' + price(r, r.levels[t]), result, relation]
+    return [count + ' tools at ' + compactPrice(r, r.levels[t]), result, relation]
       .filter(Boolean)
       .join(' · ')
       .replace('. ·', ' ·');
@@ -111,12 +154,12 @@ export function headline(r: Reading, t: number) {
     ? r.when
     : t === 6
       ? r.chars.py.root + '  /  ' + r.chars.ch.root
-      : price(r, r.levels[t]);
+      : compactPrice(r, r.levels[t]);
 }
 function row(name: string, value: string) {
   return `<div><span>${esc(name)}</span><b>${esc(value)}</b></div>`;
 }
-function guide(r: Reading, o: Setup, t: number) {
+function guide(r: Reading, o: Setup, t: number, meridian: boolean) {
   const basis = r.manual
     ? 'Selected candle'
     : o.base
@@ -129,11 +172,12 @@ function guide(r: Reading, o: Setup, t: number) {
   const level = r.levels[t];
   const delta = level !== null ? D(level).minus(r.last.close) : null;
   const pct = delta ? delta.div(r.last.close).times(100) : null;
-  return `<div class="md-ledger-name"><span class="sv-tag">${title(t)}</span><h2>${names[t]}</h2>${control('edit', 'setup', 'Edit inputs')}</div>
-    <div class="md-ledger-value"><span>${t === 2 ? 'Cycle date · UTC' : t === 6 ? 'Pythagorean / Chaldean' : 'Calculated level · ' + esc(r.source.market.symbol.split('/')[1])}</span>
+  return `<div class="${meridian ? 'md-ledger-name' : 'sv-guide-name'}"><span class="sv-tag">${title(t)}</span><h2>${names[t]}</h2>${control('edit', 'setup', 'Edit inputs')}</div>
+    ${meridian ? '': `<button class="sv-picture" title="Click for values. Drag left or right to step." type="button" data-sv-act="table" aria-label="Inspect ${names[t]} table">${instrument(r, o, t)}</button>`}
+    <div class="${meridian ? 'md-ledger-value' : 'sv-result'}"><span>${t === 2 ? 'Cycle date · UTC' : t === 6 ? 'Pythagorean / Chaldean' : 'Calculated level · ' + esc(r.source.market.venue === 'Local CSV' ? r.source.market.unit : r.source.market.symbol.split('/')[1])}</span>
     <button data-sv-act="why" type="button" aria-label="Explain ${names[t]} ${headline(r, t)}">${headline(r, t)}</button>
     <small>${pct ? (pct.gt(0) ? '+' : '') + pct.toFixed(2) + '% from close' : t === 2 ? 'From ' + r.date : t === 6 ? 'Symbolic study only' : 'Input required'}</small></div>
-    <div class="md-ledger-adjust">${control('less', 'minus', 'Previous ' + controls[t])}<button type="button" data-sv-act="edit"><span>${t === 6 ? 'Change name' : controls[t]}</span><b>${t === 6 ? '' : setupText(r, o, t)}</b></button>${control('more', 'plus', 'Next ' + controls[t])}</div>
+    <div class="${meridian ? 'md-ledger-adjust' : 'sv-adjust'}">${control('less', 'minus', 'Previous ' + controls[t])}<button type="button" data-sv-act="edit"><span>${t === 6 ? 'Change name' : controls[t]}</span><b>${t === 6 ? '' : setupText(r, o, t)}</b></button>${control('more', 'plus', 'Next ' + controls[t])}</div>
     <div class="sv-values">${t === 6 ? row('Name', r.chars.letters.join('')) : t === 0 ? row(r.frame + ' open', price(r, r.open)) : t === 5 ? row('Range', price(r, r.low) + ' – ' + price(r, r.high)) : row(basis, price(r, r.price))}${row('Basis', t === 6 ? 'Letters A–Z' : t === 4 ? (r.scale ? D(r.scale).toSignificantDigits(6) + ' / bar' : 'No scale') : t === 1 ? 'Multiplier × ' + o.multiplier : t === 3 ? o.ring * 180 + '° · q ' + r.unit : t === 5 ? o.divisions + ' parts' : t === 2 ? 'Calendar days' : r.frame + ' · × ' + o.offset)}</div>
     <div class="sv-guide-actions">${button('why', 'Explain', 'layers', 'sv-strong')}${button('table', 'Table', 'chart')}</div>`;
 }
@@ -233,7 +277,11 @@ function ledger(r: Reading, o: Setup, t: number, group: number) {
       );
       return [
         t === 1 ? n + '°' : n + ' · ' + n * 180 + '°',
-        v.raw === null ? (t === 1 ? 'Outside domain · legacy 0' : 'Outside domain') : price(r, v.raw),
+        v.raw === null
+          ? t === 1
+            ? 'Outside domain · legacy 0'
+            : 'Outside domain'
+          : price(r, v.raw),
       ];
     });
     after =
@@ -245,7 +293,11 @@ function ledger(r: Reading, o: Setup, t: number, group: number) {
       sets.map((k, i) => button('set-' + i, k, '', i === group ? 'sv-strong' : '')).join('') +
       '</div>';
     head = ['Interval', 'Date (UTC)', 'Zone price'];
-    rows = calendar(r.date, r.price, r.sign, group).map((x) => [x.label, x.date, price(r, x.price)]);
+    rows = calendar(r.date, r.price, r.sign, group).map((x) => [
+      x.label,
+      x.date,
+      price(r, x.price),
+    ]);
     after =
       'Anniversaries clamp to month end. Zones use one day per degree and a linear fraction of the anchor price.';
   }
@@ -288,7 +340,11 @@ function ledger(r: Reading, o: Setup, t: number, group: number) {
     rows = v.letters.map((x, i) => [x, String(v.py.values[i]), String(v.ch.values[i])]);
     rows.push(['Reduction', v.py.chain.join(' → '), v.ch.chain.join(' → ')]);
     const alternate = symbols(r.source.market.symbol);
-    rows.push([r.source.market.symbol, alternate.py.chain.join(' → '), alternate.ch.chain.join(' → ')]);
+    rows.push([
+      r.source.market.symbol,
+      alternate.py.chain.join(' → '),
+      alternate.ch.chain.join(' → '),
+    ]);
     after =
       'The final row compares the full pair. Digit sums stop at 11, 22 or 33. These symbolic reductions carry no market weight.';
   }
@@ -303,17 +359,18 @@ function ledger(r: Reading, o: Setup, t: number, group: number) {
 function explain(r: Reading, o: Setup, t: number) {
   const cmp = compareLevel(r, t);
   const notes = [
-    'Golden Node spaces a house ladder around a period open.',
-    'Each rotation adds a signed distance to a scaled square root.',
+    'Golden Node is a CYPHR rule. The tier offset is multiplied by the period factor and your spacing before applying it to the open.',
+    'This modern rotation adds one root unit per 180° at multiplier 1. A full turn adds two.',
     'A cycle counts calendar days from the anchor. It does not establish a reversal.',
-    'Each step adds one to the scaled square root before squaring.',
+    'This modern convention adds one scaled root unit per step. One step corresponds to a 180° rotation at multiplier 1.',
     'Price change per bar stays fixed when you resize the chart.',
     'Fan Box divides the observed or specified range into equal parts.',
     'Two letter systems reduce the name separately.',
   ][t];
   return `<p class="sv-lead">${esc(readingText(r, o, t))}</p><p>${notes}</p>${(cmp?.indices.length ? cmp.indices : [t]).map((i) => `<div class="sv-proof">${emblem(i)}<div><b>${names[i]}</b><code>${esc(details(r, o, i))}</code></div></div>`).join('')}
   ${cmp && cmp.distinct < cmp.indices.length ? '<p>Vibration and Square of 9 give the same root shift. They count once.</p>' : ''}
-  ${cmp ? `<p>Candle range ${price(r, r.last.low)} to ${price(r, r.last.high)} · exact overlap only. Price tests use unrounded numbers.</p>` : ''}
+  ${trace(r, t)}
+  ${cmp ? `<p>Candle range ${price(r, r.last.low)} to ${price(r, r.last.high)} · exact overlap only. The gap measures distance to the nearest edge.</p>` : ''}
   <div class="sv-values">${row('Candle closed', time(r.cutoff) + ' UTC')}${row('Anchor bar opened', time(Date.parse(r.b[r.a.at].timestamp)) + ' UTC')}${row(r.manual || r.fixture ? 'Selected by' : 'Known by', time(r.chosenAt) + ' UTC')}${row('Scale', o.scale ? 'Custom' : r.a.calibration)}${row('Basis', r.source.demo ? 'Synthetic BTC example' : r.source.market.venue + ' ' + r.source.market.symbol)}</div>
   <div class="sv-buttons">${button('edit', 'Change inputs', 'setup')}${button('table', 'All values', 'chart')}${button('compose', 'Combine tools', 'layers')}</div>`;
 }
@@ -339,12 +396,21 @@ function saved(): Stack[] {
     return [];
   }
 }
-export function mountSeven(host: HTMLElement, notice: (s: string) => void, sample = false, initial = 3) {
-  const lesson = example();
+export function mountSeven(
+  host: HTMLElement,
+  notice: (s: string) => void,
+  sample = false,
+  initial = 3,
+  surface = false,
+  local?: Tape,
+  meridian = false,
+) {
+  const lesson = local ?? example();
+  const startIndex = local ? local.bars.length - 1 : 74;
   let t: Tape | undefined = sample ? lesson : undefined,
     tool = initial,
     o = defaults(),
-    k = sample ? 74 : 0;
+    k = sample ? startIndex : 0;
   let r: Reading | undefined, stopVoice: (() => void) | undefined;
   let autoplay = 0,
     focus = false,
@@ -370,6 +436,7 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
       document.querySelector('#lt-pause')?.getAttribute('aria-pressed') !== 'true',
   );
   host.innerHTML = `${sample ? '<h1 class="sr-only">' + names[initial] + '</h1>' : ''}<section class="sv" aria-label="Core Seven">
+  ${meridian ? `
   ${reliefMarkup(
     sample,
     `      <div class="sv-top">
@@ -439,6 +506,28 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
     </div>
     <div class="sv-foot"><span id="sv-basis"></span><div>${button('tour', 'Quick tour', 'target')}${button('candles', 'Candle table', 'chart')}${sample ? '' : button('research', 'Research', 'down')}</div></div>
   </div>
+  ` : `
+  <div class="sv-top${local ? ' sv-local' : ''}">
+    <div class="sv-pair"><i aria-hidden="true" id="sv-coin"></i><strong id="sv-pair"></strong>${sample ? '' : glyph('down', 14)}
+    ${sample ? '' : `<select aria-label="Change market" id="sv-market">${markets.map((m) => option(m.pair, m.symbol, false)).join('')}</select>`}</div>
+    <div class="sv-last" id="sv-last"></div>
+    <div class="sv-frames">${sample ? '<span>' + intervalLabel(lesson.minutes) + '</span>' : intervals.map((n) => button('tf-' + n, intervalLabel(n))).join('')}</div>
+    ${sample ? '' : '<select id="sv-interval" aria-label="Chart interval">' + intervals.map((n) => option(String(n), intervalLabel(n), false)).join('') + '</select>'}
+    <div class="sv-source">${sample ? '<strong>' + (local ? 'Local CSV' : 'Synthetic example') + '</strong>' : '<b id="sv-status"></b>'}</div>
+    <div class="sv-utility">${sample ? '<button type="button" class="sv-import" data-action="import" title="Import local file" aria-label="Import local file">' + glyph('upload') + '<span>Import</span></button><a class="sv-return" href="#/live">Live<span>markets</span> ' + glyph('send') + '</a>' : '<a href="#/demo" class="sv-demo">Example</a>' + control('watch', 'watch', 'Watch levels')}${control('capture', 'capture', 'Export 4K candle study')}</div>
+  </div>
+  <div class="sv-grid">
+    <div class="sv-canvas">
+      <div class="sv-tools"><div class="sv-modes" role="group" aria-label="Chart view">${button('surface', 'Surface', 'surface')}${button('candlesview', 'Candles', 'chart')}</div><div class="sv-ohlc" id="sv-ohlc"></div><div class="sv-icons">${control('density', 'info', 'How to read the surface')}${control('orbit', 'orbit', 'Reset camera')}${control('fit', 'target', 'Fit calculated level')}${control('compare', 'compare', 'Compare anchors')}${control('zoomout', 'minus', 'Show more bars')}${control('zoomin', 'plus', 'Show fewer bars')}${control('focus', 'expand', 'Focus chart')}</div></div>
+      <figure id="lt-chart" class="sv-chart"><figcaption class="sr-only"></figcaption><div id="sv-drawing"></div><div id="sv-field" hidden></div></figure>
+      <div class="sv-transport">${control('prev', 'back', 'Previous candle')}${control('play', 'play', 'Play replay')}${control('next', 'next', 'Next candle')}<input aria-label="Replay cursor" type="range" min="0" step="1" id="sv-range" value="0"><b id="sv-time"></b>${control('latest', 'reset', 'Restore latest chart')}</div>
+    </div>
+    <section class="sv-guide" aria-label="Selected measurement"></section>
+    <div class="sv-strip" role="group" aria-label="The Core Seven">${names.map((name, i) => `<button type="button" aria-label="${title(i)} ${name}" data-sv-act="tool-${i}">${emblem(i)}<span><small>${title(i)}</small>${name}</span><i aria-hidden="true">${['Node', 'Turn', 'Time', 'Sq 9', 'Fan', 'Box', 'Name'][i]}</i></button>`).join('')}</div>
+    <div class="sv-brief">${button('ask', 'Ask CYPHR', 'ask', 'sv-ask')}<button type="button" class="sv-reading" data-sv-act="why"></button>${button('compose', 'Combine', 'layers', 'sv-book')}</div>
+  </div>
+  <div class="sv-foot"><span id="sv-basis"></span><div>${button('tour', 'Quick tour', 'target')}${button('candles', 'Candle table', 'chart')}${sample ? (local ? '<a href="#/studio/example">BTC example</a>' : '') : button('research', 'Research', 'down')}</div></div>
+  `}
   <dialog class="sv-dialog" aria-labelledby="sv-title"><header><h2 id="sv-title"></h2>${control('dismiss', 'close', 'Close')}</header><div id="sv-dialog-body"></div></dialog>
   </section>`;
   const dialog = find<HTMLDialogElement>('dialog'),
@@ -446,7 +535,7 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
   const field = (s: string) => find<HTMLInputElement>('#' + s);
   const plotEl = find('#sv-drawing');
   const range = field('sv-range');
-  let market = markets[0],
+  let market: Tape['market'] = markets[0],
     minutes = 15;
   const state = (act: string) => find<HTMLButtonElement>('button[data-sv-act="' + act + '"]');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -473,9 +562,9 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
     planar(plan, view);
     find('.md-motion-note').textContent = '';
   };
-  state('explode').hidden = true;
+  if (meridian) state('explode').hidden = true;
   const fieldRoot = find('#field');
-  const relief = mountRelief(
+  const relief = meridian ? mountRelief(
     fieldRoot,
     act,
     (i) => {
@@ -483,15 +572,15 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
       step(i);
     },
     timers.signal,
-  );
+  ) : undefined;
   let scrollTick = 0;
   const follow = () => {
     scrollTick = 0;
     const rect = cover.getBoundingClientRect();
-    relief.scroll(Math.min(1, Math.max(0, 1 - rect.top / Math.max(1, window.innerHeight))));
+    relief?.scroll(Math.min(1, Math.max(0, 1 - rect.top / Math.max(1, window.innerHeight))));
     scene?.scroll(Math.min(1, Math.max(0, -rect.top / Math.max(1, rect.height))));
   };
-  window.addEventListener(
+  if (meridian) window.addEventListener(
     'scroll',
     () => {
       if (!scrollTick) scrollTick = requestAnimationFrame(follow);
@@ -499,6 +588,7 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
     { passive: true, signal: timers.signal },
   );
   function updateView() {
+    if (!relief) return;
     view = { tool, setup: { ...o }, sign: r?.sign ?? 1, letters: r?.chars };
     const key = [
       tool,
@@ -640,7 +730,7 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
     },
     { rootMargin: '0px 0px 48px 0px' },
   );
-  observeDial.observe(assembly);
+  if (meridian) observeDial.observe(assembly);
   document
     .querySelector('[data-return-dial]')
     ?.addEventListener('click', () => act('home'), { signal: timers.signal });
@@ -655,7 +745,7 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
   const stop = () => {
     window.clearInterval(autoplay);
     autoplay = 0;
-    relief.play(false);
+    relief?.play(false);
     state('play').innerHTML = glyph('play');
     state('play').setAttribute('aria-label', 'Play replay');
   };
@@ -683,29 +773,54 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
     if (!b) return;
     find('#sv-ohlc').innerHTML =
       (['open', 'high', 'low', 'close'] as const)
-        .map((p) => `<span>${p[0].toUpperCase()} <b>${price(r!, b[p])}</b></span>`)
-        .join('') + (j !== r.index ? '<span>' + esc(time(Date.parse(b.timestamp))) + '</span>' : '');
+        .map(
+          (p) =>
+            `<span title="${esc(p + ' ' + b[p])}">${p[0].toUpperCase()} <b>${compactPrice(r!, b[p], 9)}</b></span>`,
+        )
+        .join('') +
+      (j !== r.index ? '<span>' + esc(time(Date.parse(b.timestamp))) + '</span>' : '');
   }
+  const fieldEl = find('#sv-field');
+  let landscape: ReturnType<typeof mountField> | undefined;
+  let fieldZoom = 2;
+  const windows = [18, 36, 75, 144, 230];
+  let coordinates: ReturnType<typeof chartCoordinates> | undefined;
   function graph() {
+    const mode = !meridian && !!r && surface && r.b.length >= 2;
+    find('.sv-canvas').classList.toggle('is-field', mode);
+    if (!meridian) {
+      fieldEl.hidden = !mode;
+      plotEl.hidden = mode;
+      state('surface').disabled = !r || r.b.length < 2;
+      state('candlesview').disabled = !r;
+      state('surface').setAttribute('aria-pressed', String(mode));
+      state('candlesview').setAttribute('aria-pressed', String(!mode));
+    }
+    if (mode && r) {
+      coordinates = undefined;
+      landscape ??= mountField(fieldEl, ohlc);
+      landscape.update(r, tool, windows[fieldZoom]);
+      state('zoomin').disabled = fieldZoom === 0 || windows[0] >= r.b.length;
+      state('zoomout').disabled =
+        fieldZoom === windows.length - 1 || windows[fieldZoom] >= r.b.length;
+      find('figcaption').textContent =
+        'Close density · ' + Math.min(windows[fieldZoom], r.b.length) + ' closed candles · UTC';
+      return;
+    }
+    if (landscape) {
+      landscape.dispose();
+      landscape = undefined;
+    }
     const width = plotEl.clientWidth,
       height = plotEl.clientHeight;
-    if (!r || !width || !height) return;
-    const size = Math.min(
-      230,
-      Math.max(12, Math.floor((width / (width < 570 ? 8 : 10)) * Math.pow(1.45, zoom))),
-    );
-    plotEl.innerHTML = plot(r, o, {
-      width,
-      height,
-      size,
-      tool,
-      focus,
-      compare,
-      fit,
-      contours,
-      extra: active,
-    });
-    find('figcaption').textContent = Math.min(size, r.b.length) + ' closed candles · UTC';
+    if (!r || width <= 86 || height < 71) return;
+    const { size, closer, wider } = chartZoom(width, r.b.length, zoom);
+    const options = { width, height, size, tool, focus, compare, fit, extra: active, contours };
+    coordinates = chartCoordinates(r, options);
+    plotEl.innerHTML = plot(r, o, options, coordinates);
+    state('zoomin').disabled = closer === zoom;
+    state('zoomout').disabled = wider === zoom;
+    find('figcaption').textContent = coordinates.count + ' closed candles · UTC';
     ohlc(k);
   }
   // The exact SVG candle view is expensive to rebuild mid-scrub.
@@ -722,9 +837,9 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
     },
     { rootMargin: '240px' },
   );
-  nearChart.observe(plotEl);
+  if (meridian) nearChart.observe(plotEl);
   const ro = new ResizeObserver(graph);
-  ro.observe(plotEl);
+  ro.observe(find('.sv-chart'));
   function changed(act: string) {
     const focused = host.querySelector<HTMLButtonElement>('button:focus');
     const prev = focused?.dataset.svAct;
@@ -733,18 +848,32 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
       withinGuide && focused ? Array.from(withinGuide.querySelectorAll('button')).indexOf(focused) : -1;
     find('.sv').classList.toggle('focused', focus);
     state('focus').setAttribute('aria-pressed', String(focus));
+    if (act === 'focus') {
+      graph();
+      return;
+    }
     state('compare').setAttribute('aria-pressed', String(compare));
     names.forEach((_, i) => {
       state('tool-' + i).setAttribute('aria-pressed', String(i === tool));
-      state('select-' + i).setAttribute('aria-pressed', String(i === tool));
+      if (meridian) state('select-' + i).setAttribute('aria-pressed', String(i === tool));
     });
     if (sample) find('h1').textContent = names[tool];
-    find('#sv-pair').textContent = market.symbol;
+    if (!meridian) {
+      const pair = market.symbol.split('/')[0];
+      find('#sv-coin').textContent =
+        ({ BTC: '₿', ETH: 'Ξ', SOL: 'S', XAU: 'Au' } as Record<string, string>)[pair] ||
+        pair.slice(0, 1);
+    }
+    const pairName = find('#sv-pair');
+    pairName.textContent = market.symbol;
+    pairName.title = market.symbol;
     if (!sample) {
       field('sv-interval').value = String(minutes);
       showStatus(lastStatus);
       field('sv-market').value = market.pair;
-      intervals.forEach((x) => state('tf-' + x).setAttribute('aria-pressed', String(x === minutes)));
+      intervals.forEach((x) =>
+        state('tf-' + x).setAttribute('aria-pressed', String(x === minutes)),
+      );
     }
     [
       'capture',
@@ -768,14 +897,11 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
     });
     if (!t) {
       r = undefined;
-      updateView();
-      find('#sv-last').innerHTML =
-        tool === 6
-          ? '<a href="#/numerology">Open Numerology ↗</a>'
-          : '<a href="#/demo/' + ids[tool] + '">Open offline example ↗</a>';
+      graph();
+      find('#sv-last').innerHTML = '';
       find('#sv-time').textContent = 'UTC';
       find('.sv-guide').innerHTML =
-        `<div class="md-ledger-name">${emblem(tool)}<h2>${names[tool]}</h2></div><div class="sv-empty"><p>${kinds[tool]}</p><a href="#/demo/${ids[tool]}">Try the synthetic example</a></div>`;
+        `<div class="sv-guide-name">${emblem(tool)}<h2>${names[tool]}</h2></div><div class="sv-empty"><p>${kinds[tool]}</p><a href="#/demo/${ids[tool]}">Try the synthetic example</a></div>`;
       plotEl.innerHTML =
         '<div class="sv-empty"><div class="sv-orbit" aria-hidden="true">' +
         instrument(readSeven(lesson, 74, defaults()), defaults(), tool) +
@@ -783,7 +909,8 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
         glyph('send') +
         '</a></div>';
       find('#sv-ohlc').textContent = market.venue + ' · ' + intervalLabel(minutes);
-      find('.sv-reading').textContent = 'Open the synthetic example to explore all seven tools offline.';
+      find('.sv-reading').textContent =
+        'Open the synthetic example to explore all seven tools offline.';
       find('#sv-basis').textContent = '';
       range.disabled = true;
       showStatus(lastStatus || 'Connecting');
@@ -797,20 +924,28 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
     range.max = String(t.bars.length - 1);
     range.value = String(k);
     range.style.setProperty('--pos', (100 * k) / Math.max(1, t.bars.length - 1) + '%');
+    const lastLabel = compactPrice(r, r.last.close, 13);
+    find('#sv-last').classList.toggle('sv-long', lastLabel.length > 11);
     const prevClose = r.b.at(-2)?.close || r.last.open;
     const pct = D(r.last.close).minus(prevClose).div(prevClose).times(100);
     find('#sv-last').innerHTML =
-      `<strong>${price(r, r.last.close)}</strong><span class="${pct.lt(0) ? 'negative' : ''}">${pct.gte(0) ? '+' : ''}${pct.toFixed(2)}%</span>`;
+      `<strong title="${esc(r.last.close)}">${lastLabel}</strong><span class="${meridian && pct.lt(0) ? 'negative' : ''}">${pct.gte(0) ? '+' : ''}${pct.toFixed(2)}%</span>`;
     find('#sv-time').textContent = time(r.cutoff).slice(5) + ' UTC';
     range.setAttribute('aria-valuetext', time(r.cutoff) + ' UTC');
-    find('.sv-guide').innerHTML = guide(r, o, tool);
+    find('.sv-guide').innerHTML = guide(r, o, tool, meridian);
     find<HTMLButtonElement>('.sv-reading').disabled = false;
     find('.sv-reading').textContent = readingText(r, o, tool);
     find('#sv-basis').textContent = [
-      sample ? 'Synthetic' : t.market.venue,
+      t.demo ? 'Synthetic' : t.market.venue,
       intervalLabel(minutes),
       freeze || t.historical ? 'Replay' : 'Closed bars',
       r.index + 1 + ' bars',
+      ...(t.market.venue === 'Local CSV'
+        ? [
+            'Last ' + t.bars.length + ' of ' + t.market.total,
+            'Gaps ' + (r.source.market.venue === 'Local CSV' ? r.source.market.gaps : 0),
+          ]
+        : []),
       r.manual
         ? 'Manual anchor'
         : r.fixture
@@ -822,9 +957,9 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
     ].join('  ·  ');
     state('prev').disabled = k === 0;
     state('next').disabled = k === t.bars.length - 1;
-    for (const n of host.querySelectorAll<HTMLButtonElement>('.md-ledger-adjust .sv-icon'))
+    for (const n of host.querySelectorAll<HTMLButtonElement>('.md-ledger-adjust .sv-icon, .sv-guide .sv-adjust .sv-icon'))
       n.disabled = tool === 6;
-    if (act === 'step' && !chartInView) needGraph = true;
+    if (meridian && act === 'step' && !chartInView) needGraph = true;
     else {
       graph();
       needGraph = false;
@@ -835,7 +970,7 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
       });
     state('fit').setAttribute('aria-pressed', String(fit));
   }
-  const update = (data: Tape | undefined, m: Market, span: number) => {
+  const update = (data: Tape | undefined, m: Tape['market'], span: number) => {
     feedOptions = data?.options;
     if (data && (freeze || dialog.open) && t && m.pair === market.pair && minutes === span) {
       pending = data;
@@ -947,12 +1082,18 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
       return;
     }
     if (action === 'swings') {
+      surface = false;
       compare = true;
       changed('ask');
       open('compare', 'Compare swings', swing(r));
       return;
     }
-    if (action === 'change' || action === 'simple' || action === 'unknown' || action === 'research') {
+    if (
+      action === 'change' ||
+      action === 'simple' ||
+      action === 'unknown' ||
+      action === 'research'
+    ) {
       find('#sv-reply').innerHTML =
         '<p class="sv-lead">' +
         esc(
@@ -965,10 +1106,13 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
                 : 'Try “explain the fan” or “show +90°”.',
         ) +
         '</p>' +
-        (action === 'research' ? '<a href="#/evidence" data-screen="evidence">Open Evidence</a>' : '');
+        (action === 'research'
+          ? '<a href="#/evidence" data-screen="evidence">Open Evidence</a>'
+          : '');
       return;
     }
     if (action === 'show') {
+      surface = false;
       hide();
       fit = true;
       changed('ask');
@@ -1016,7 +1160,7 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
         : '';
       return;
     }
-    if (key === 'contours' || key === 'candlesview') {
+    if (meridian && (key === 'contours' || key === 'candlesview')) {
       contours = key === 'contours';
       updateView();
       graph();
@@ -1064,6 +1208,31 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
     }
     const v = r;
     switch (event) {
+      case 'surface':
+      case 'candlesview':
+        surface = event === 'surface';
+        if (dialog.open) hide();
+        graph();
+        return;
+      case 'rewind': {
+        const at = landscape?.selectedIndex();
+        if (at === undefined || at >= r.index) return;
+        stop();
+        if (dialog.open) hide();
+        step(at);
+        const target = fieldEl.hidden ? range : find('.field-stage');
+        target.focus({ preventScroll: true });
+        return;
+      }
+      case 'orbit':
+        landscape?.reset();
+        return;
+      case 'density':
+        if (landscape) open('density', 'Close density', landscape.details());
+        return;
+      case 'section':
+        landscape?.save();
+        return;
       case 'why':
         open('why', names[tool], explain(r, o, tool));
         return;
@@ -1104,7 +1273,7 @@ export function mountSeven(host: HTMLElement, notice: (s: string) => void, sampl
           document.getElementById('lt-card')?.click();
           return;
         }
-        void capture(r, o, tool, readingText(r, o, tool), active, contours).catch((e) =>
+        void capture(r, o, tool, readingText(r, o, tool), active, true, contours).catch((e) =>
           notice(e.message),
         );
         return;
@@ -1130,10 +1299,10 @@ ${esc(market.symbol)}</textarea></label><div class="sv-buttons"><button type="su
         open(
           'tour',
           'Read the chart',
-          `<p class="sv-lead">Start with a candle. Measure one thing. Check the next close.</p>
+          `<p class="sv-lead">Start with a candle. Measure one thing. Check the next close.</p>${meridian ? '' : `<p>On Surface, height measures the density of past closes. Drag to rotate. Pin a sample by tapping it or using the arrow keys. Choose Replay here to rebuild through that close. Open the information icon for the calculation. Switch to Candles for price geometry and comparisons.</p>`}
       <div class="sv-proof">${emblem(4)}<div><b>Choose your starting point</b><p>Auto uses a closing swing after two later bars confirm it. A ring marks the anchor. Choose Compare anchors to pin another swing.</p></div></div>
       <div class="sv-proof">${emblem(3)}<div><b>Choose a tool with 1–7</b><p>Drag its dial sideways or use − and +. The bright tag is the calculated level. The pale tag is the close. Fit brings a distant level into view.</p></div></div>
-      <div class="sv-proof">${emblem(1)}<div><b>Read the contours</b><p>Choose Contours to trace the close in white against 2–48 bar moving averages. Short windows turn first. Choose Candles to see the wick range again.</p></div></div>
+      ${meridian ? `<div class="sv-proof">${emblem(1)}<div><b>Read the contours</b><p>Choose Contours to trace the close in white against 2–48 bar moving averages. Short windows turn first. Choose Candles to see the wick range again.</p></div></div>` : ''}
       <div class="sv-proof">${emblem(2)}<div><b>Reveal one bar at a time</b><p>Tap any candle to rewind. Press play to advance, or use the slider. The circular arrow restores the current chart and automatic inputs.</p></div></div>
       <p>Explain shows the math. Press / to ask a question. Candle overlap alone cannot establish a trading edge.</p>
       <div class="sv-buttons">${button('ask', 'Ask CYPHR', 'ask', 'sv-strong')}${button('why', 'Explain this level', 'layers')}</div>`,
@@ -1169,6 +1338,7 @@ ${esc(market.symbol)}</textarea></label><div class="sv-buttons"><button type="su
           return;
         }
         readSeven(t, k, x.inputs);
+        surface = false;
         o = x.inputs;
         active = x.tools;
         tool = x.tools[0];
@@ -1189,6 +1359,7 @@ ${esc(market.symbol)}</textarea></label><div class="sv-buttons"><button type="su
         hide();
         break;
       case 'compare':
+        surface = false;
         compare = !compare;
         changed('compare');
         if (compare) open('compare', 'Compare swings', swing(v));
@@ -1224,16 +1395,30 @@ ${esc(market.symbol)}</textarea></label><div class="sv-buttons"><button type="su
         focus = !focus;
         break;
       case 'zoomout':
-        zoom = Math.min(3, zoom + 1);
+        if (landscape) {
+          fieldZoom = Math.min(windows.length - 1, fieldZoom + 1);
+          graph();
+          return;
+        }
+        zoom = chartZoom(plotEl.clientWidth, r.b.length, zoom).wider;
         break;
       case 'zoomin':
-        zoom = Math.max(-4, zoom - 1);
+        if (landscape) {
+          do {
+            fieldZoom = Math.max(0, fieldZoom - 1);
+          } while (fieldZoom > 0 && windows[fieldZoom] >= r.b.length);
+          graph();
+          return;
+        }
+        zoom = chartZoom(plotEl.clientWidth, r.b.length, zoom).closer;
         break;
       case 'fit':
         fit = !fit;
         break;
       case 'latest':
         stop();
+        fieldZoom = 2;
+        landscape?.reset();
         o = defaults();
         zoom = 0;
         compare = false;
@@ -1244,7 +1429,7 @@ ${esc(market.symbol)}</textarea></label><div class="sv-buttons"><button type="su
           t = pending;
           pending = undefined;
         } else t = { ...t, options: feedOptions };
-        k = sample ? 74 : t.bars.length - 1;
+        k = sample ? startIndex : t.bars.length - 1;
         break;
       case 'prev':
       case 'next':
@@ -1257,7 +1442,7 @@ ${esc(market.symbol)}</textarea></label><div class="sv-buttons"><button type="su
           return;
         }
         if (k >= t.bars.length - 1) step(Math.max(0, k - 44));
-        relief.play(true);
+        relief?.play(true);
         state('play').innerHTML = glyph('pause');
         state('play').setAttribute('aria-label', 'Pause replay');
         autoplay = window.setInterval(() => step(k + 1), 600);
@@ -1322,9 +1507,13 @@ ${esc(market.symbol)}</textarea></label><div class="sv-buttons"><button type="su
             throw Error('Remove manual gold prices to save a settings-only study.');
           localStorage.setItem(
             storeKey,
-            JSON.stringify([{ tools, label, inputs: o, band: tol, symbol: market.symbol }, ...saved()]),
+            JSON.stringify([
+              { tools, label, inputs: o, band: tol, symbol: market.symbol },
+              ...saved(),
+            ]),
           );
         }
+        surface = false;
         active = tools;
         tool = tools[0];
         band = tol;
@@ -1346,15 +1535,21 @@ ${esc(market.symbol)}</textarea></label><div class="sv-buttons"><button type="su
       });
       const inv = String(form.get('inverse') ?? '').trim();
       if (inv && validSetup(next)) {
-        if (!/^\d{1,16}(\.\d{1,16})?$/.test(inv) || Number(inv) <= 0)
-          throw Error('Enter a positive destination price.');
-        next.angle = inverseAngle(next.base || r.a.price, inv, next.unit || market.q, next.multiplier);
+        if (!/^\d{1,16}(\.\d{1,16})?$/.test(inv))
+          throw Error('Enter a nonnegative destination price.');
+        next.angle = inverseAngle(
+          next.base || r.a.price,
+          inv,
+          next.unit || market.q,
+          next.multiplier,
+        );
       }
       if (!validSetup(next))
         throw Error(
           'Check the range, step and positive numeric values. Use a decimal point without separators.',
         );
-      if (readSeven(t, k, next).badRange) throw Error('Range high must exceed range low.');
+      if (readSeven(t, k, next).badRange)
+        throw Error('Range high must exceed range low. Set both bounds or clear the manual value.');
       o = next;
       fit = true;
       changed('edit');
@@ -1404,10 +1599,10 @@ ${esc(market.symbol)}</textarea></label><div class="sv-buttons"><button type="su
     }
     if (!(event.target instanceof Element)) return;
     const action = event.target.closest<HTMLElement>('[data-sv-act]')?.dataset.svAct;
-    const j = event.target.closest<HTMLElement>('[data-sv-bar]')?.dataset.svBar;
+    const j = candleAt(event);
     if (j !== undefined) {
       stop();
-      step(Number(j));
+      step(j);
       return;
     }
     if (action)
@@ -1458,21 +1653,29 @@ ${esc(market.symbol)}</textarea></label><div class="sv-buttons"><button type="su
     stop();
     step(+range.value);
   };
+  function candleAt(event: MouseEvent) {
+    const svg = (event.target as Element).closest<SVGSVGElement>('svg.sv-plot');
+    const matrix = svg?.getScreenCTM();
+    if (!matrix || !coordinates) return;
+    const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+    return coordinates.barAt(p.x, p.y);
+  }
+  function clearHover() {
+    const hair = find('#sv-hair');
+    if (hair?.getAttribute('visibility') !== 'visible') return;
+    hair.setAttribute('visibility', 'hidden');
+    ohlc(k);
+  }
   plotEl.onpointermove = (e) => {
-    const bar = (e.target as Element).closest<SVGRectElement>('[data-sv-bar]');
-    if (!bar) return;
+    const j = candleAt(e);
+    if (j === undefined || !coordinates) return clearHover();
     const hair = find('#sv-hair');
     hair.setAttribute('visibility', 'visible');
-    hair.setAttribute(
-      'transform',
-      'translate(' + (bar.x.baseVal.value + bar.width.baseVal.value / 2) + ' 0)',
-    );
-    ohlc(Number(bar.dataset.svBar));
+    hair.setAttribute('transform', 'translate(' + coordinates.x(j) + ' 0)');
+    ohlc(j);
   };
-  plotEl.onpointerleave = () => {
-    find('#sv-hair')?.setAttribute('visibility', 'hidden');
-    ohlc(k);
-  };
+  plotEl.onpointerleave = clearHover;
+  plotEl.onpointercancel = clearHover;
   const keys = (e: KeyboardEvent) => {
     if (
       e.altKey ||
@@ -1519,7 +1722,7 @@ ${esc(market.symbol)}</textarea></label><div class="sv-buttons"><button type="su
           : s;
     if (state.textContent !== msg) state.textContent = msg;
     state.dataset.live = String(msg === 'Live');
-    find('.rf-empty span').textContent = msg + ' · ' + market.symbol;
+    if (meridian) find('.rf-empty span').textContent = msg + ' · ' + market.symbol;
     const label = find('#sv-loading');
     if (label)
       label.textContent =
@@ -1536,6 +1739,7 @@ ${esc(market.symbol)}</textarea></label><div class="sv-buttons"><button type="su
     dispose() {
       stop();
       ro.disconnect();
+      landscape?.dispose();
       timers.abort();
       observeDial.disconnect();
       nearChart.disconnect();

@@ -6,11 +6,11 @@ import { releaseServer } from './serve.mjs';
 
 const server = await releaseServer(resolve('dist'));
 await new Promise((done) => server.listen(0, '127.0.0.1', done));
-const base = 'http://127.0.0.1:' + server.address().port + '/#/demo';
+const base = 'http://127.0.0.1:' + server.address().port + '/#/meridian';
 const out = resolve(process.env.MERIDIAN_PROOF || 'proof/meridian');
 await mkdir(out, { recursive: true });
 const chromiumPath = process.env.CHROMIUM_PATH || '/usr/bin/chromium';
-const browser = await chromium.launch({ executablePath: chromiumPath });
+const browser = await chromium.launch({ executablePath: chromiumPath, args: ['--disable-dev-shm-usage'] });
 const problems = [];
 const option = (flag) => `button[data-sv-act="${flag}"]`;
 const sizes = [
@@ -96,6 +96,14 @@ async function visit(width, height, fallback = false) {
       await $('.rf-spot').waitFor({ state: 'hidden' });
       assert.equal(await $('#rf-range').inputValue(), candle);
       await page.touchscreen.tap(x + w * 0.35, y + h * 0.66);
+      // Chromium can dispatch the compatibility click after the touch command resolves.
+      // Require the rewind to reach both controls before testing the reset.
+      await page.waitForFunction(
+        (before) => {
+          const value = document.querySelector('#rf-range').value;
+          return +value < +before && value === document.querySelector('#sv-range').value;
+        }, candle, { timeout: 5000 },
+      );
       assert.ok(+(await $('#rf-range').inputValue()) < +candle);
       await $('[data-rf=latest]').click();
       assert.equal(await $('#rf-range').inputValue(), candle);

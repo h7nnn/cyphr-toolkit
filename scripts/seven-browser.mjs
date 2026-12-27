@@ -44,12 +44,7 @@ const close = async () => {
 const snap = async (name) => {
   await page.mouse.move(0, 0);
   await page.evaluate(() => document.fonts.ready);
-  if (/^(?:0[1-7]|11)-/.test(name)) {
-    await page.evaluate(()=>window.scrollTo(0,0));
-    await page.waitForTimeout(1250);
-  } else {
-    await page.waitForTimeout(270);
-  }
+  await page.waitForTimeout(75);
   await page.screenshot({ path: join(proof, name + '.png'), animations: 'disabled' });
 };
 const value = () => $('.sv-result button').innerText();
@@ -81,7 +76,7 @@ try {
   ];
   for (const [i, label] of tools.entries()) {
     await click('tool-' + i);
-    assert.equal(await $('.sv-guide-name h2').textContent(), label);
+    assert.equal(await $('.sv-guide-name h2').innerText(), label);
     await fits(label);
     await snap('0' + (i + 1) + '-' + label.replaceAll(' ', '-'));
     await $('.sv-guide-actions [data-sv-act=table]').click();
@@ -119,11 +114,13 @@ try {
   await close();
   const download = page.waitForEvent('download');
   await click('capture');
+  await $('dialog.export-dialog [data-x-save]').click();
   const path = join(proof, '12-Study-plate.png');
   await (await download).saveAs(path);
   const png = await readFile(path);
   assert.equal(png.readUInt32BE(16), 3840);
   assert.equal(png.readUInt32BE(20), 2160);
+  await $('dialog.export-dialog [data-x-close]').click();
   await click('next');
   await click('tool-4');
   assert.equal(await value(), '69,181.50');
@@ -139,11 +136,10 @@ try {
   assert.equal(await value(), '69,696.00');
   await page.keyboard.press('ArrowLeft');
   assert.equal(await value(), '69,169.00');
-  await $('.md-assembly').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   const dial = await $('.sv-picture').boundingBox();
-  await page.mouse.move(dial.x + dial.width/2, dial.y + dial.height/2);
+  await page.mouse.move(dial.x + 60, dial.y + 70);
   await page.mouse.down();
-  await page.mouse.move(dial.x + dial.width/2 + 30, dial.y + dial.height/2);
+  await page.mouse.move(dial.x + 90, dial.y + 70);
   await page.mouse.up();
   assert.equal(await value(), '69,696.00');
   await click('latest');
@@ -206,7 +202,7 @@ try {
     await fits('chart at ' + width);
     assert.ok((await $('#sv-drawing').boundingBox()).width >= 280);
     if (width === 390) {
-      await page.setViewportSize({ width, height: 844 });
+      await page.setViewportSize({ width, height: 1140 });
       await snap('11-Phone');
     }
     if (width < 430) {

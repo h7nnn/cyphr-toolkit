@@ -502,6 +502,13 @@ function csvRows(input: string): string[][] {
   return rows;
 }
 
+// Uppercase M means a calendar month in Core Seven. It has no fixed minute count.
+export function timeframeMinutes(timeframe:string){
+  if (/M$/.test(timeframe)) return;
+  const tf = /^(\d+)\s*(m|min|h|d)$/i.exec(timeframe);
+  if (tf) return Number(tf[1]) * ({m:1,min:1,h:60,d:1440}[tf[2].toLowerCase()] ?? 0);
+}
+
 export async function parseOHLC(csv: string, options: ImportOptions = {}): Promise<ImportReport> {
   const report: ImportReport = {
     dataset: null,
@@ -529,16 +536,17 @@ export async function parseOHLC(csv: string, options: ImportOptions = {}): Promi
   }
   const header = (rows.shift() ?? []).map((h) => h.toLowerCase());
   report.sourceRows = rows.length;
-  const timeIdx = ['timestamp', 'datetime', 'date', 'time']
-    .map((h) => header.indexOf(h))
-    .find((i) => i >= 0);
+  const splitTime = header.includes('date') && header.includes('time');
+  const [timeKey, ...otherTimes] = ['timestamp', 'datetime', 'date', 'time'].filter(
+    (key) => header.includes(key) && !(splitTime && key === 'time'),
+  );
   if (new Set(header).size !== header.length)
     report.errors.push('Header contains duplicate column names.');
-  if (timeIdx === undefined) report.errors.push('Missing timestamp or date column.');
+  if (!timeKey) report.errors.push('Missing timestamp or date column.');
   for (const key of ['open', 'high', 'low', 'close'])
     if (!header.includes(key)) report.errors.push('Missing ' + key + ' column.');
   if (!rows.length) report.errors.push('The CSV contains no OHLC rows.');
-  if (report.errors.length || timeIdx === undefined) return report;
+  if (report.errors.length) return report;
   const bars: Bar[] = [],
     seen = new Set<string>();
   let sorted = true;
@@ -547,13 +555,13 @@ export async function parseOHLC(csv: string, options: ImportOptions = {}): Promi
     try {
       if (values.length !== header.length) throw new Error('Column count differs from the header.');
       const cell = (name: string) => values[header.indexOf(name)];
-      const stamp =
-        header[timeIdx] === 'date' && header.includes('time') && cell('time')
-          ? values[timeIdx] + 'T' + cell('time')
-          : values[timeIdx];
+      if (splitTime && (!cell('date') || !cell('time')))
+        throw new FieldError('timestamp', 'Supply both date and time for this row.');
+      const stamp = (key: string) =>
+        splitTime && key === 'date' ? cell('date') + 'T' + cell('time') : cell(key);
       const b = checkedBar(
         {
-          timestamp: stamp,
+          timestamp: stamp(timeKey),
           open: cell('open'),
           high: cell('high'),
           low: cell('low'),
@@ -562,6 +570,9 @@ export async function parseOHLC(csv: string, options: ImportOptions = {}): Promi
         },
         zone,
       );
+      for (const other of otherTimes)
+        if (normalizeTimestamp(stamp(other), zone) !== b.timestamp)
+          throw new FieldError('timestamp', 'The timestamp columns disagree after UTC conversion.');
       if (seen.has(b.timestamp)) throw new Error('Duplicate UTC timestamp ' + b.timestamp + '.');
       seen.add(b.timestamp);
       if (bars.length && bars[bars.length - 1].timestamp > b.timestamp) sorted = false;
@@ -591,15 +602,22 @@ export async function parseOHLC(csv: string, options: ImportOptions = {}): Promi
   if (['unknown', 'unspecified'].includes(adjustment.toLowerCase()))
     report.warnings.push('Price adjustment status is unspecified.');
   const timeframe = options.timeframe?.trim() || 'unspecified';
-  const tf = /^(\d+)\s*(m|min|h|d)$/i.exec(timeframe);
-  if (tf) {
-    const step =
-      Number(tf[1]) * ({ m: 60000, min: 60000, h: 3600000, d: DAY }[tf[2].toLowerCase()] ?? 0);
+  const minutes = timeframeMinutes(timeframe);
+  if (minutes !== undefined) {
+    const step = minutes * 60000;
     if (step <= 0 || !Number.isFinite(step)) report.errors.push('Timeframe must be positive.');
     else {
-      let gaps = 0;
-      for (let i = 1; i < bars.length; i++)
-        if (Date.parse(bars[i].timestamp) - Date.parse(bars[i - 1].timestamp) > step) gaps++;
+      let gaps = 0,
+        shorter = 0;
+      for (let i = 1; i < bars.length; i++) {
+        const elapsed = Date.parse(bars[i].timestamp) - Date.parse(bars[i - 1].timestamp);
+        if (elapsed > step) gaps++;
+        else if (elapsed < step) shorter++;
+      }
+      if (shorter)
+        report.warnings.push(
+          shorter + ' interval(s) shorter than the declared timeframe. Check the timeframe and time zone.',
+        );
       if (gaps)
         report.warnings.push(
           gaps +

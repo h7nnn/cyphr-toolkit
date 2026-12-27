@@ -65,7 +65,7 @@ function mostUsed() {
     .join('')}</nav>`;
 }
 function heading() {
-  return `<div class="atlas-rubric"><span><i aria-hidden="true"></i> Price &amp; time research atlas</span><span>CYPHR / Meridian</span></div>`;
+  return `<div class="atlas-rubric"><span><i aria-hidden="true"></i> Price &amp; time research atlas</span><span>CYPHR Labs / Graticule</span></div>`;
 }
 export function mountIntelligence(
   root: HTMLElement,
@@ -184,20 +184,24 @@ export function mountIntelligence(
     onCursor(requested);
     compute();
   }
+  // A previous worker reply may repaint the slider before the next frame.
+  // Only coalesce the work. Capture the input while it still belongs to this event.
+  let pendingCursor: number | undefined;
   function onInput() {
-    // A previous worker reply may paint its own index before the next frame.
-    // Capture the newest user selection while the input event still owns it.
-    const selected = Number(slider.value) - 1;
+    pendingCursor = Number(slider.value) - 1;
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(() => {
-      if (live) setCursor(selected);
+      if (live && pendingCursor !== undefined) setCursor(pendingCursor);
+      pendingCursor = undefined;
     });
   }
   function onClick(e: Event) {
     const btn = (e.target as Element).closest<HTMLButtonElement>('button');
     if (!btn) return;
     if (btn.dataset.cursorStep) {
-      setCursor(requested + Number(btn.dataset.cursorStep));
+      cancelAnimationFrame(raf);
+      setCursor((pendingCursor ?? requested) + Number(btn.dataset.cursorStep));
+      pendingCursor = undefined;
       return;
     }
     if (!report || workerBusy) return;

@@ -115,22 +115,61 @@ export function rotation(
   const theta = new Guard(decimal(angle, 'angle'));
   positive(tick, 'tick');
   checkPlaces(places);
-  const base = finite(p.div(scale).sqrt(), 'q');
+  const { trace, level } = rotationWork(p, scale, multiplier, theta);
+  if (!level)
+    return { status: 'outside-domain', ...trace, raw: null, display: null, tickSnapped: null };
+  return { status: 'ok', ...trace, ...numberFields(level, tick, places) };
+}
+
+function rotationWork(
+  p: Decimal,
+  scale: Decimal,
+  multiplier: Decimal,
+  theta: Decimal,
+  priceRoot = finite(p.times(scale).sqrt(), 'q'),
+) {
+  // Keep the numerator of (180√(Pq) + q mθ) / (180q) through the square.
+  // Premature division can move an exact half-tick tie when √(P/q) recurs.
+  const base = finite(priceRoot.div(scale), 'q');
   const displacement = multiplier.times(theta);
   const shift = finite(displacement.div(180), 'angle');
+  const start = priceRoot.times(180);
+  const change = scale.times(displacement);
   // Rationalizing a subtraction preserves the sign near a lower-root boundary.
-  const root = shift.isNegative()
-    ? p
-        .times(32400)
-        .minus(scale.times(displacement.pow(2)))
-        .div(scale.times(32400))
-        .div(base.minus(shift))
-    : base.plus(shift);
+  const numerator = change.isNegative()
+    ? p.times(32400).minus(change.times(displacement)).times(scale).div(start.minus(change))
+    : start.plus(change);
+  const root = numerator.div(scale.times(180));
   const trace = { baseRoot: asRaw(base), root: asRaw(root), shift: asRaw(shift) };
-  if (root.lt(0))
-    return { status: 'outside-domain', ...trace, raw: null, display: null, tickSnapped: null };
-  const level = theta.isZero() ? p : scale.times(root.pow(2));
-  return { status: 'ok', ...trace, ...numberFields(level, tick, places) };
+  const level = root.lt(0) ? null : theta.isZero() ? p : numerator.pow(2).div(scale.times(32400));
+  return { trace, level };
+}
+
+// One positive quarter-step k is 45°. Clearing the common decimal scale
+// leaves (16P + k²q + 8k√(Pq)) / 16. For D-digit integer inputs the
+// separation of a non-integral radical from an integer is bounded below
+// by 1 / (2 × 24 × 10^D + 1), by difference of squares. Allow > 2D
+// significant digits before selecting tick indices, including half-ties.
+const gridGuards = [Guard, ...[360, 560, 1100, 2200].map((precision) => Decimal.clone({ precision }))];
+export function upperRotationGrid(price: string, q: string, tick: string) {
+  const values = [positive(price, 'price'), positive(q, 'q'), positive(tick, 'tick')];
+  const digits = Math.max(0, ...values.map((x) => x.e + 1)) +
+    Math.max(...values.map((x) => x.decimalPlaces()));
+  if (digits > 1024) throw new FieldError('tick', 'Grid exceeds the fixed-point range.');
+  const Precision = gridGuards.find((c) => c.precision >= 2 * digits + 40)!;
+  const [p, scale, step] = values.map((x) => new Precision(x));
+  const priceRoot = p.times(scale).sqrt();
+  const turn = (angle: number) =>
+    rotationWork(p, scale, new Precision(1), new Precision(angle), priceRoot).level!;
+  const index = (level: Decimal, rounding: DecimalJS.Rounding) =>
+    BigInt(level.div(step).toDecimalPlaces(0, rounding).toFixed(0));
+  const level = turn(90);
+  return {
+    raw: asRaw(level),
+    method: index(level, Decimal.ROUND_HALF_EVEN),
+    first: index(turn(45), Decimal.ROUND_CEIL),
+    last: index(turn(135), Decimal.ROUND_FLOOR),
+  };
 }
 
 export function ordinate(
@@ -200,13 +239,16 @@ const houseTiers = [
   ['U3', '0.04'],
 ] as const;
 
-export function houseLadder(price: DecimalJS.Value, timeframe = '1D') {
+export function houseLadder(price: DecimalJS.Value, timeframe = '1D', spacing = '1') {
   const p = positive(price, 'price');
+  const multiplier = positive(spacing, 'offset');
   const factor = houseFactors[timeframe];
   if (!factor) throw new FieldError('timeframe', 'Choose a supported house ladder timeframe.');
   return houseTiers.map(([label, offset]) => ({
     label,
-    raw: asRaw(new Guard(offset).times(factor).plus(1).times(p)),
+    offset,
+    factor,
+    raw: asRaw(new Guard(offset).times(factor).times(multiplier).plus(1).times(p)),
   }));
 }
 

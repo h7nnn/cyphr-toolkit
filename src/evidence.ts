@@ -1,4 +1,4 @@
-import { Decimal, rotation, ENGINE_VERSION } from './core';
+import { Decimal, rotation, upperRotationGrid, ENGINE_VERSION } from './core';
 import type { Decimal as DecimalInstance } from 'decimal.js';
 
 export type EvidenceBar = {
@@ -74,7 +74,7 @@ export type EvidenceWindow = {
 };
 export type ExperimentManifest = {
   schema: 'cyphr.experiment/1';
-  version: 'paired-rotation-1.0.0';
+  version: 'paired-rotation-1.0.0' | 'paired-rotation-1.1.0';
   method: 'continuous-root-rotation';
   methodVersion: string;
   engineVersion: string;
@@ -200,6 +200,10 @@ export type EvidenceRecord = {
   windows: EvidenceWindow[];
   result: ReplayResult;
 };
+export const pairedVersion = 'paired-rotation-1.1.0';
+// A price and a percentage can each span 512 integer and 512 fractional
+// places. Use fixed-point products until the paired counts are decided.
+const GridPrice = Decimal.clone({ precision: 2200 });
 const METHOD_VERSION = 'root-rotation/1';
 const FIXED_SEED = 1729;
 const ENSEMBLE_SEEDS = [
@@ -416,11 +420,31 @@ function buildFolds(dataset: EvidenceDataset, s: FrozenSettings): Fold[] {
     } as Fold;
   });
 }
-function manifestFor(d: EvidenceDataset, s: FrozenSettings): ExperimentManifest {
+const WALK_ELIGIBILITY =
+  'Chronological expanding train and validation. Disjoint forward windows follow confirmation. Incomplete or missing windows are excluded for both arms.';
+const PIVOT_ELIGIBILITY =
+  WALK_ELIGIBILITY +
+  ' All five pivot bars must have complete OHLC. Any declared cadence applies from the first pivot bar through the final forward bar.';
+
+// Eligibility is part of the checksummed manifest. Earlier pivot records checked
+// the declared spacing only from confirmation onward.
+export function usesLegacyPivotEligibility(m: ExperimentManifest): boolean {
+  return (
+    m.evidenceKind === 'walk-forward' &&
+    m.settings?.anchorRule !== 'bar-close' &&
+    m.eligibility === WALK_ELIGIBILITY
+  );
+}
+function manifestFor(
+  d: EvidenceDataset,
+  s: FrozenSettings,
+  legacyPivot: boolean,
+  version: ExperimentManifest['version'],
+): ExperimentManifest {
   const demo = d.kind !== 'walk-forward';
   return {
     schema: 'cyphr.experiment/1',
-    version: 'paired-rotation-1.0.0',
+    version,
     method: 'continuous-root-rotation',
     methodVersion: METHOD_VERSION,
     engineVersion: ENGINE_VERSION,
@@ -469,12 +493,14 @@ function manifestFor(d: EvidenceDataset, s: FrozenSettings): ExperimentManifest 
     folds: buildFolds(d, s),
     eligibility: demo
       ? '24 independently generated four-bar windows, each with its own known anchor.'
-      : 'Chronological expanding train and validation. Disjoint forward windows follow confirmation. Incomplete or missing windows are excluded for both arms.',
+      : s.anchorRule === 'bar-close' || legacyPivot
+        ? WALK_ELIGIBILITY
+        : PIVOT_ELIGIBILITY,
     purgeBars: demo ? 0 : s.horizon,
     embargoBars: demo ? 0 : s.horizon,
     fit: 'The rotation, comparator and tolerance are fixed before evaluation. Training and validation partitions use the same fixed conventions.',
     uncertainty: {
-      version: 'paired-stationary-block/1',
+      version: version === pairedVersion ? 'paired-stationary-block/2' : 'paired-stationary-block/1',
       replicates: RUNS,
       seed: BOOTSTRAP_SEED,
       blockRule: demo
@@ -485,6 +511,9 @@ function manifestFor(d: EvidenceDataset, s: FrozenSettings): ExperimentManifest 
         'Holm, two-sided centered paired block bootstrap. One registered construction per experiment.',
       adequacy: { minimumWindows: 80, minimumBlocks: 12, minimumFolds: 3, minimumDiscordant: 8 },
       decision:
+        (version === pairedVersion
+          ? 'Intervals require variation in the corresponding paired differences within a fold. Without ensemble variation, withhold the p-value and report Insufficient data. '
+          : '') +
         'Synthetic data or inadequate held-out coverage returns Insufficient data. Otherwise the paired ensemble interval must exclude zero and the Holm-adjusted p must be below 0.05 for Difference observed within this study.',
     },
   };
@@ -506,12 +535,13 @@ function isPivot(bars: StoredBar[], known: number, dir: AnchorRule): boolean {
 function windowsFor(d: EvidenceDataset, m: ExperimentManifest): EvidenceWindow[] {
   const windows: EvidenceWindow[] = [];
   const s = m.settings,
+    pivot = s.anchorRule !== 'bar-close',
+    checkPivotBars = pivot && !usesLegacyPivotEligibility(m),
     stepMs = s.expectedStepMinutes ? D(s.expectedStepMinutes).mul(60000).toNumber() : null;
   for (const fold of m.folds) {
     const [start, end] = fold.test;
     let known = start;
     while (known <= end) {
-      const pivot = s.anchorRule !== 'bar-close';
       if (pivot && !isPivot(d.bars, known, s.anchorRule)) {
         known++;
         continue;
@@ -525,12 +555,16 @@ function windowsFor(d: EvidenceDataset, m: ExperimentManifest): EvidenceWindow[]
       else if (D(d.bars[anchorIndex].close!).lte(0)) exclusion = 'Anchor outside price domain';
       else if (lastIndex > end) exclusion = 'Incomplete forward horizon at fold end';
       else {
-        for (let i = firstIndex; i <= lastIndex; i++) {
+        // Keep the same scheduled window if a pivot spans a gap. Exclude both
+        // arms without searching for a replacement pivot inside that horizon.
+        const firstRequired = checkPivotBars ? known - 4 : known;
+        for (let i = firstRequired; i <= lastIndex; i++) {
           if (!complete(d.bars[i])) {
-            exclusion = 'Missing forward OHLC';
+            exclusion = i < firstIndex ? 'Missing pivot OHLC' : 'Missing forward OHLC';
             break;
           }
           if (
+            i > firstRequired &&
             stepMs !== null &&
             Date.parse(d.bars[i].timestamp) - Date.parse(d.bars[i - 1].timestamp) !== stepMs
           ) {
@@ -573,7 +607,7 @@ function observe(
   forward: Candle[],
   previous: DecimalInstance,
 ): Observation {
-  const tolerance = level.abs().mul(pct).div(100),
+  const tolerance = level.abs().mul(pct).times('0.01'),
     bottom = level.minus(tolerance),
     top = level.plus(tolerance);
   let prior = previous,
@@ -588,7 +622,7 @@ function observe(
     const distance = b.high.lt(level)
       ? level.minus(b.high)
       : b.low.gt(level)
-        ? b.low.minus(level)
+        ? level.minus(b.low).abs()
         : D(0);
     if (min === null || distance.lt(min)) min = distance;
     prior = b.close;
@@ -616,12 +650,14 @@ export function observeLevel(
     D(priorClose),
   );
 }
+// Version 1.0 snapped a 50-significant-digit trace. Keep that path
+// exclusively to verify an archived ledger without revising its results.
 function rawRotation(p: string, angle: string, q: string, tick: string): string {
   const r = rotation(p, angle, q, '1', tick);
   if (r.status !== 'ok' || r.raw === null) throw new Error('Outside root domain');
   return r.raw;
 }
-function makeGrid(price: string, s: FrozenSettings) {
+function legacyGrid(price: string, s: FrozenSettings) {
   const tick = D(s.tick),
     raw = rawRotation(price, '90', s.q, s.tick);
   const method = D(raw).div(tick).toDecimalPlaces(0, Decimal.ROUND_HALF_EVEN).mul(tick);
@@ -637,11 +673,19 @@ function makeGrid(price: string, s: FrozenSettings) {
       .floor()
       .toFixed(0),
   );
+  return { raw, method, first, last };
+}
+function makeGrid(price: string, s: FrozenSettings, version: ExperimentManifest['version']) {
+  const legacy = version !== pairedVersion;
+  const tick = legacy ? D(s.tick) : new GridPrice(s.tick);
+  const { raw, first, last, method } = legacy
+    ? legacyGrid(price, s)
+    : upperRotationGrid(price, s.q, s.tick);
   if (last < first) return null;
-  const at = (idx: bigint) => D(idx.toString()).mul(tick);
+  const at = (idx: bigint) => tick.mul(idx.toString());
   return {
     raw,
-    method,
+    method: typeof method === 'bigint' ? at(method) : method,
     low: formatGrid(at(first), tick),
     high: formatGrid(at(last), tick),
     draw: (seed: number, time: string) =>
@@ -766,7 +810,7 @@ function score(d: EvidenceDataset, m: ExperimentManifest, windows: EvidenceWindo
       unresolvedOrder: false,
       ensembleTouches: 0,
     };
-    const grid = !row.exclusion && row.anchor ? makeGrid(row.anchor, s) : null;
+    const grid = !row.exclusion && row.anchor ? makeGrid(row.anchor, s, m.version) : null;
     if (!grid) {
       row.exclusion ??= 'No admissible comparator tick';
       fold.excluded++;
@@ -797,7 +841,7 @@ function score(d: EvidenceDataset, m: ExperimentManifest, windows: EvidenceWindo
     twinDistance = twinDistance.plus(row.twin.minDistance);
     m.comparator.ensembleSeeds.forEach((seed, j) => {
       const level = grid.draw(seed, row.timestamp);
-      const margin = level.abs().mul(pct).div(100),
+      const margin = level.abs().mul(pct).times('0.01'),
         lo = level.minus(margin),
         hi = level.plus(margin);
       if (forward.some((bar) => bar.low.lte(hi) && bar.high.gte(lo))) {
@@ -814,11 +858,20 @@ function score(d: EvidenceDataset, m: ExperimentManifest, windows: EvidenceWindo
   }
   const eligible = foldResults.reduce((sum, f) => sum + f.eligible, 0);
   const block = d.kind === 'walk-forward' ? Math.max(2, Math.ceil(Math.cbrt(eligible))) : 1;
-  const unc = bootstrap(groups, block, m.uncertainty.replicates, m.uncertainty.seed);
-  const p = unc.p === null ? null : holmAdjust([unc.p])[0];
+  // A bootstrap that cannot move its estimate cannot assess uncertainty.
+  // Distinct fold means alone do not help, since draws never cross folds.
+  const estimable = (arm: 'fixed' | 'ensemble') =>
+    m.version !== pairedVersion || groups.some((g) => g[arm].some((x) => x !== g[arm][0]));
+  const fixedVaries = estimable('fixed');
+  const ensembleVaries = estimable('ensemble');
+  const unc = fixedVaries || ensembleVaries
+    ? bootstrap(groups, block, m.uncertainty.replicates, m.uncertainty.seed)
+    : { fixed: null, ensemble: null, p: null };
+  const p = !ensembleVaries || unc.p === null ? null : holmAdjust([unc.p])[0];
   const adequate = m.uncertainty.adequacy;
   const sufficient =
     !d.synthetic &&
+    ensembleVaries &&
     eligible >= adequate.minimumWindows &&
     eligible / block >= adequate.minimumBlocks &&
     foldResults.filter((f) => f.eligible > 0).length >= adequate.minimumFolds &&
@@ -837,7 +890,9 @@ function score(d: EvidenceDataset, m: ExperimentManifest, windows: EvidenceWindo
   const statusReason = d.synthetic
     ? 'Synthetic observations illustrate the scoring rule.'
     : !sufficient
-      ? 'The held-out windows do not meet the registered adequacy rule.'
+      ? eligible > 0 && !ensembleVaries
+        ? 'No within-fold variation in the paired ensemble differences. Resampling cannot estimate uncertainty.'
+        : 'The held-out windows do not meet the registered adequacy rule.'
       : different
         ? 'The paired ensemble interval excludes zero and the adjusted test meets its registered threshold.'
         : 'The paired ensemble interval or adjusted test includes an inconclusive outcome.';
@@ -851,11 +906,11 @@ function score(d: EvidenceDataset, m: ExperimentManifest, windows: EvidenceWindo
     methodTouches,
     twinTouches,
     differencePP: eligible ? (100 * (methodTouches - twinTouches)) / eligible : null,
-    interval95: unc.fixed,
+    interval95: fixedVaries ? unc.fixed : null,
     ensembleDifferencePP: eligible
       ? (100 * (methodTouches - tTotal / seedCounts.length)) / eligible
       : null,
-    ensembleInterval95: unc.ensemble,
+    ensembleInterval95: ensembleVaries ? unc.ensemble : null,
     discordant,
     effectiveN: d.kind === 'walk-forward' ? effectiveN(groups.map((g) => g.ensemble)) : eligible,
     expectedBlockLength: block,
@@ -874,8 +929,13 @@ function score(d: EvidenceDataset, m: ExperimentManifest, windows: EvidenceWindo
     events,
   };
 }
-async function execute(d: EvidenceDataset, s: FrozenSettings): Promise<EvidenceRecord> {
-  const manifest = manifestFor(d, s),
+async function execute(
+  d: EvidenceDataset,
+  s: FrozenSettings,
+  legacyPivot = false,
+  version: ExperimentManifest['version'] = pairedVersion,
+): Promise<EvidenceRecord> {
+  const manifest = manifestFor(d, s, legacyPivot, version),
     windows = windowsFor(d, manifest);
   const manifestChecksum = await digest({ manifest, windows });
   const result = score(d, manifest, windows);
@@ -925,7 +985,7 @@ export async function runFromRecord(input: unknown): Promise<EvidenceRecord> {
   const original = input as EvidenceRecord;
   if (
     original.schema !== 'cyphr.evidence/1' ||
-    original.manifest?.version !== 'paired-rotation-1.0.0' ||
+    ![pairedVersion, 'paired-rotation-1.0.0'].includes(original.manifest?.version) ||
     !Array.isArray(original.dataset?.bars) ||
     !Array.isArray(original.windows) ||
     !original.result
@@ -943,7 +1003,12 @@ export async function runFromRecord(input: unknown): Promise<EvidenceRecord> {
   const savedHash = await digest({ manifest: original.manifest, windows: original.windows });
   if (savedHash !== original.manifestChecksum)
     throw new Error('The saved experiment manifest or window boundaries have changed.');
-  const replay = await execute(d, freezeSettings(original.manifest.settings));
+  const replay = await execute(
+    d,
+    freezeSettings(original.manifest.settings),
+    original.manifest.version !== pairedVersion && usesLegacyPivotEligibility(original.manifest),
+    original.manifest.version,
+  );
   if (replay.manifestChecksum !== original.manifestChecksum)
     throw new Error('The saved conventions or eligible windows differ from this engine version.');
   if (canonical(replay.result) !== canonical(original.result))
@@ -952,4 +1017,26 @@ export async function runFromRecord(input: unknown): Promise<EvidenceRecord> {
     ...replay,
     buildHash: typeof original.buildHash === 'string' ? original.buildHash : replay.buildHash,
   };
+}
+
+// Both records come from the worker. A changed exclusion is meaningful, but
+// a different observation period would not be a paired comparison.
+export function changedWindows(saved: EvidenceRecord, current: EvidenceRecord): number[] {
+  if (
+    saved.dataset.checksum !== current.dataset.checksum ||
+    saved.dataset.kind !== current.dataset.kind ||
+    canonical(saved.manifest.settings) !== canonical(current.manifest.settings)
+  ) throw Error('This comparison needs the same inputs and observations.');
+  const mismatch = 'The windows do not cover the same observations.';
+  if (saved.windows.length !== current.windows.length) throw Error(mismatch);
+  const changed: number[] = [];
+  for (const [i, w] of saved.windows.entries()) {
+    const other = current.windows[i];
+    if (w.id !== other.id || w.fold !== other.fold || w.anchorIndex !== other.anchorIndex ||
+        w.knownIndex !== other.knownIndex || w.firstIndex !== other.firstIndex ||
+        w.lastIndex !== other.lastIndex) throw Error(mismatch);
+    if (canonical(saved.result.events[i]) !== canonical(current.result.events[i]))
+      changed.push(w.id);
+  }
+  return changed;
 }

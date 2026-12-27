@@ -1,6 +1,6 @@
 {
   "name": "cyphr-graticule",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,13 +9,17 @@
     "preview": "node scripts/serve.mjs",
     "test": "tsx --test tests/*.test.ts",
     "test:e2e": "node scripts/browser.mjs",
-    "test:oracle": "python3 scripts/oracle.py",
+    "test:oracle": "python3 scripts/oracle.py && python3 scripts/verify-seven.py && node --import tsx scripts/evidence-audit.mjs",
     "test:atlas": "node scripts/atlas-browser.mjs",
     "test:live": "node scripts/live-browser.mjs",
     "test:gold": "node scripts/gold-browser.mjs",
     "test:seven": "node scripts/seven-browser.mjs",
     "test:meridian": "node scripts/meridian-browser.mjs",
-    "reference": "node --import tsx scripts/seven-reference.mjs"
+    "test:surface": "node scripts/surface-browser.mjs",
+    "reference": "node --import tsx scripts/seven-reference.mjs",
+    "benchmark:evidence": "node --import tsx scripts/evidence-performance.mjs",
+    "benchmark:surface": "node --import tsx scripts/surface-performance.mjs",
+    "test:cards": "node scripts/cards-browser.mjs"
   },
   "dependencies": {
     "@fontsource/tomorrow": "5.3.1",

@@ -1,22 +1,26 @@
-# CYPHR Meridian 4.0 · Start with one candle
+# CYPHR 4.1 · Start with one candle
 
-[Open the example](https://cyphrlabs.net/#/demo) or open **CYPHR-Preview.html** in a current desktop browser. Keep its filename to start on the lesson. The chart is a synthetic BTC/USD exercise. No account or key is required.
+[Open the example](https://cyphrlabs.net/#/demo) or open **CYPHR-GRATICULE.html** from the release directory in a current Chromium browser. On a fresh profile the Chart page opens the lesson in Surface mode. The chart is a synthetic BTC/USD exercise. No account or key is required.
 
 ## One minute
 
-1. Start on **Relief** with **Square of 9** selected (**Sq 9** on a phone). The white line ends at the selected close of **69,120.00**. The electric mint tag reads **69,169.00**.
-2. Select the tag. Four tools reach the same price. Vibration and Square of 9 use the same root shift, leaving three distinct calculations. Close the explanation.
-3. Choose **Candles**. The high was **69,162.50**, so the wick fell **6.50** short. Press **5** or select **Gann Angles** (**Angles** on a phone). Advance one candle with the next button. The 1×1 now reads **69,181.50**.
-4. Press **4** or select **Square of 9**. Its root step still reads **69,169.00**. Select **Relief** above the chart to return to the same candle.
-5. The circular arrow resets the lesson. Press **/** or choose **Ask CYPHR** and enter “Show +90°”. The measured level becomes **68,906.25**.
+1. Look for **04 Square of 9**. The calculated level is **69,169.00**. The latest visible close is **69,120.00**.
+2. Press **Explain**. Four tools line up. Vibration and Square of 9 use the same root shift, leaving three distinct calculations. The candle high was 69,162.50. The level missed the candle by **6.50**.
+3. Close the explanation. Press **5** for Gann Angles and advance one candle with the next button under the chart. The 1×1 now reads **69,181.50**.
+4. Press **4**. The root step stays at **69,169.00**. Only the fan needed another bar to move.
+5. The circular arrow under the chart restores the starting view. Press **/** or **Ask CYPHR** and enter “Show +90°”. The highlighted level becomes **68,906.25**.
 
-## Read the chart
+## Save the result
 
-Point to the white trace to inspect a close. Tap a point to rewind. The ridges are smoothed copies of the visible closes. An arrow on the mint tag places the result beyond the displayed range. Choose **Relief** below the trace for a short guide.
+Use the camera in Chart. Select **Atelier** for paper or **Noir** for a dark card. **Table** opens to the selected row. Choose **Chart** to show the underlying candles. Select a format and add an optional signature. **Save PNG**, **Copy PNG** and **Print / PDF** use the displayed page. For a Workspace study choose **Exports**. The complete CSV and portable study stay available there.
 
-**Instrument** opens the brushed silver dial. Drag it sideways to change a setting or tap it for the table. Choose **Explode** to separate the pointer, scale, plate and case. **Assemble** brings them back together. Without WebGL 2, the chart and dial use flat drawings. The controls and calculations still work.
+**Settings → Meridian instruments** opens the optional [Meridian view](https://cyphrlabs.net/#/meridian). The Chart tab returns to the standard workspace.
 
-In **Candles**, switch to **Contours** to compare the close with moving averages of 2–48 bars. Each line begins at its first full window. Return to **Candles** to inspect a wick.
+## Explore the surface
+
+Drag to rotate. The ridges measure clusters of nearby closes. The bright line takes a section at one price. Pin a point, then choose **Replay here** to discard later observations from the calculation. Select the information icon to inspect the smoothing formula and export the section. Choose **Candles** to measure price directly. [Read the surface guide](docs/close-field.md).
+
+The **Import** control on Chart opens local OHLC files. Confirm the timezone, candle interval, tick and quote scale. Chart uses up to 720 completed bars. Replay can use the full archive.
 
 ## Pick a question
 
@@ -30,16 +34,16 @@ In **Candles**, switch to **Contours** to compare the close with moving averages
 | Divide a range | 06 Fan Box | Set two bounds and a section count. |
 | Compare symbols | 07 Numerology | Open Table → Compare names, paste one per line and export CSV. |
 
-Select the setting above the trace or open **Inputs** on the instrument. Blank hinted fields follow the chart. Use the replay arrows for precise steps. Press **?** for the quick tour and **Esc** to leave a dialog or focus mode.
+Tap the sliders beside a tool name to edit. Blank hinted fields follow the chart. Select the value itself to inspect the arithmetic. Click any candle to rewind. Use the slider arrows for precise replay. Press **?** for the quick tour and **Esc** to leave a dialog or focus mode.
 
 ## Study your market
 
-Choose **Live** in the navigation or **Live markets** beside the detailed chart. Choose a symbol and interval. The top price belongs to the selected completed candle. Scroll to the research area for live trade information, the full 53-method register, manual candle selection, historical tests and export controls. Relief, Instrument and Candles share one replay cursor. The research desk below retains its labelled market cutoff. The separate **Replay** page uses the attached study dataset. Check the name and cutoff on the page before comparing results.
+**Live markets** opens the current desk. Choose a symbol and interval. The top price belongs to the selected completed candle. Scroll to the research area for live trade information, the full 53-method register, manual candle selection, historical tests and export controls. The top chart has its own replay. The research desk below retains its labelled market cutoff. The separate **Replay** page uses the attached study dataset. Check the name and cutoff on the page before comparing results.
 
 * **Compare anchors** lets you inspect the last three confirmed swings and pin one in the chart. The research desk’s **Choose anchor** also accepts an arbitrary candle and field.
-* **Combine** groups chart tools. Enter a name to save the settings on this device. The top navigation’s **Studies** opens your broader research archive.
+* **Combine** beside Ask CYPHR combines chart tools. Enter a name to save the settings on this device. The top navigation’s **Studies** opens your broader research archive.
 * **Watch levels** is the bell on the live Kraken desk. It checks for a closed wick spanning a fixed price while this view is open, visible, unpaused and following the feed. Revisiting can recover only the bars still available. The bell has no background service.
-* The camera saves a 3840 × 2160 study plate for the lesson and Kraken observations. The plate uses your chosen Candles or Contours view. Gold uses its existing setup-only export. Keep the file for personal research and observe the data provider’s terms.
+* **Camera** saves a 3840 × 2160 study plate for the example and Kraken observations. Gold uses its existing setup-only export. Keep the file for personal research and observe the data provider’s terms.
 * **Settings** holds the v8 master prompt, the older Atlas prompt, appearance options and import tools. Use the archive’s portable studies for backups. Browser storage belongs to the current origin and profile.
 
 ## Offline and privacy

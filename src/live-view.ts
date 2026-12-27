@@ -1,9 +1,9 @@
 import './live.css';
 import {mountSeven} from './seven-view';
-import {ids} from './seven';
-export function mountExample(root:HTMLElement,notice:(message:string)=>void,hash:string){
+import {ids,type Tape} from './seven';
+export function mountChart(root:HTMLElement,notice:(message:string)=>void,hash:string,surface=false,local?:Tape,meridian=false){
   const tool=ids.indexOf(hash.split('/').at(-1)!);
-  return mountSeven(root,notice,true,tool<0?3:tool).dispose;
+  return mountSeven(root,notice,true,tool<0?3:tool,surface,local,meridian).dispose;
 }
 import { goldSetupCard, liveCard } from './live-card';
 import { previewCard } from './export-card';
@@ -1547,17 +1547,20 @@ export function mountLive(
         else link.removeAttribute('aria-current');
       }
     }
-    const brand = document.querySelector<HTMLAnchorElement>('.brand');
-    if (brand) brand.hash = liveHash(minutes, undefined, m.pair);
     const label = nav?.querySelector('[aria-current="page"]')?.textContent ?? 'Live';
     document.title = m.symbol + ' · ' + label + ' · CYPHR GRATICULE';
   }
+  // history.back() finishes asynchronously. If the user selects another view
+  // while a dialog is closing, open it after the matching traversal completes.
+  let closingView = false;
+  let queuedView: { view: GoldView; method?: string } | undefined;
   function closeContext() {
-    if (closed || !activeView) return;
+    if (closed || !activeView || closingView) return;
     if (
       history.state?.atlasGoldView &&
       location.hash === liveHash(minutes, pinned, m.pair, activeView, activeMethod)
     ) {
+      closingView = true;
       history.back();
       return;
     }
@@ -1592,6 +1595,10 @@ export function mountLive(
     }
   }
   function applyView(view: GoldView | undefined, method: string | undefined, push: boolean) {
+    if (closingView && push && view) {
+      queuedView = { view, method };
+      return;
+    }
     viewAction++;
     activeView = view;
     activeMethod = method;
@@ -1626,6 +1633,13 @@ export function mountLive(
       if (link?.m.pair !== m.pair || link.minutes !== minutes || link.cutoff !== pinned) return;
       if (link.legacy !== legacy || JSON.stringify(link.manual) !== JSON.stringify(manual)) return;
       event.preventDefault();
+      closingView = false;
+      if (queuedView) {
+        const next = queuedView;
+        queuedView = undefined;
+        applyView(next.view, next.method, true);
+        return;
+      }
       applyView(link.view, link.method, false);
       if (!link.view && !pinned) window.scrollTo(0, 0);
     } catch {

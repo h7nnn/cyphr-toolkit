@@ -1,3 +1,4 @@
+import { methodMark } from './method-mark';
 import { defaultsFor, getMethod, methods, workspaceGroups } from './catalog';
 import { button, methodButton, dataTag } from './workspace';
 import { esc, icon, prettyDate } from './html';
@@ -18,7 +19,7 @@ export function methodList(query = '', all = false) {
         .slice(0, all || term ? 999 : 4)
         .map(
           (m) =>
-            `<button class="method-row" data-method="${esc(m.id)}"><span>${esc(m.name)}</span><small>${esc(m.origin)}</small>${icon('arrow', 14)}</button>`,
+            `<button class="method-row" data-method="${esc(m.id)}">${methodMark(m.id)}<span>${esc(m.name)}</span><small>${esc(m.origin)}</small>${icon('arrow', 14)}</button>`,
         )
         .join('')}</section>`;
     })

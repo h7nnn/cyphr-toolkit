@@ -81,13 +81,19 @@ export interface MarketTape {
   previousSession?: boolean;
 }
 export const ending = (b: Bar, minutes: number) => Date.parse(b.timestamp) + minutes * 60000;
+export const validReceipt = (ms: number) =>
+  Number.isSafeInteger(ms) && ms > 0 && ms <= 8_640_000_000_000_000;
 export function fresh(t: MarketTape, now = Date.now()) {
-  const age = now - ending(t.bars[t.bars.length - 1], t.minutes);
+  const last = t.bars.at(-1);
+  if (!last || t.previousSession || !validReceipt(t.receivedAt) || !validReceipt(now)) return false;
+  const step = t.minutes * 60000,
+    close = ending(last, t.minutes);
+  // A recent delivery can contain an older window. Check the actual UTC close as well.
   return (
-    age >= -5000 &&
-    age < t.minutes * 60000 + 90000 &&
-    now - t.receivedAt < 100000 &&
-    t.receivedAt <= now + 5000
+    close === Math.floor(now / step) * step &&
+    close <= t.receivedAt &&
+    t.receivedAt <= now &&
+    now - t.receivedAt < 100000
   );
 }
 
@@ -134,6 +140,7 @@ export function readOHLC(
 ): MarketTape {
   if (market.venue !== 'Kraken' || !byPair(market.pair) || !intervals.some((n) => n === minutes))
     throw Error('Unknown feed selection.');
+  if (!validReceipt(receivedAt)) throw Error('Invalid venue receipt time.');
   if (!input || typeof input !== 'object') throw Error('Invalid venue response.');
   const { error, result } = input as { error?: unknown; result?: Record<string, unknown> };
   if (!Array.isArray(error) || error.length || !result || typeof result !== 'object')
@@ -159,7 +166,7 @@ export function readOHLC(
   if (all.some((b, i) => i > 0 && b.timestamp <= all[i - 1].timestamp))
     throw Error('Venue candles overlap or are unordered.');
   const forming = all.pop()!;
-  if (Date.parse(forming.timestamp) > receivedAt + 10000)
+  if (Date.parse(forming.timestamp) > receivedAt)
     throw Error('Venue clock is ahead of the device. Check the system clock.');
   return { pair: market.pair, minutes, receivedAt, bars: all, forming };
 }
@@ -228,16 +235,21 @@ export function cachePayload(t: MarketTape) {
     b.volume,
     0,
   ]);
-  return { receivedAt: t.receivedAt, response: { error: [], result: { [t.pair]: rows } } };
+  return {
+    minutes: t.minutes,
+    receivedAt: t.receivedAt,
+    response: { error: [], result: { [t.pair]: rows } },
+  };
 }
 export function restoreTape(raw: unknown, market: Market, minutes: number): MarketTape | undefined {
   try {
     const v = raw as ReturnType<typeof cachePayload>;
+    // Older snapshots stored the interval only in the cache key.
     if (
       !v ||
-      !Number.isSafeInteger(v.receivedAt) ||
-      v.receivedAt <= 0 ||
-      v.receivedAt > Date.now() + 5000
+      (v.minutes !== undefined && v.minutes !== minutes) ||
+      !validReceipt(v.receivedAt) ||
+      v.receivedAt > Date.now()
     )
       return;
     return readOHLC(v.response, market, minutes, v.receivedAt);
@@ -246,13 +258,20 @@ export function restoreTape(raw: unknown, market: Market, minutes: number): Mark
   }
 }
 export function uninterrupted(bars: Bar[], minutes: number) {
+  const step = minutes * 60000;
   let start = 0,
-    gaps = 0;
-  for (let i = 1; i < bars.length; i++)
-    if (Date.parse(bars[i].timestamp) !== ending(bars[i - 1], minutes)) {
+    gaps = 0,
+    previous: number | undefined;
+  for (let i = 0; i < bars.length; i++) {
+    const at = Date.parse(bars[i].timestamp);
+    if (at % step !== 0 || (previous !== undefined && at <= previous))
+      throw Error('Market candles must be unique and ordered on the UTC interval grid.');
+    if (previous !== undefined && at - previous !== step) {
       gaps++;
       start = i;
     }
+    previous = at;
+  }
   return { bars: bars.slice(start), gaps };
 }
 export function observedWindow(bars: Bar[], minutes: number, market: Market) {
@@ -282,7 +301,7 @@ export interface Trade {
   at: number;
 }
 export function lastTrade(input: unknown, symbol: string, now: number): Trade | undefined {
-  if (!input || typeof input !== 'object') return;
+  if (!validReceipt(now) || !input || typeof input !== 'object') return;
   const msg = input as { channel?: string; type?: string; data?: unknown[] };
   if (
     msg.channel !== 'trade' ||
@@ -292,15 +311,29 @@ export function lastTrade(input: unknown, symbol: string, now: number): Trade | 
   )
     return;
   let last: Trade | undefined;
+  let lastSubmillis = 0;
   for (const item of msg.data) {
     if (!item || typeof item !== 'object') continue;
     const t = item as { symbol?: string; price?: number; timestamp?: string };
-    if (t.symbol !== symbol || typeof t.timestamp !== 'string' || !t.timestamp.endsWith('Z'))
+    if (t.symbol !== symbol || typeof t.timestamp !== 'string') continue;
+    const match = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,9}))?Z$/.exec(t.timestamp);
+    if (!match) continue;
+    // Date.parse rolls impossible days into the next month and loses sub-millisecond order.
+    const fraction = (match[2] ?? '').padEnd(9, '0'),
+      stamp = match[1] + '.' + fraction.slice(0, 3) + 'Z',
+      at = Date.parse(stamp),
+      submillis = Number(fraction.slice(3));
+    if (
+      !Number.isFinite(at) ||
+      at > now ||
+      (at === now && submillis > 0) ||
+      new Date(at).toISOString() !== stamp ||
+      (last && (at < last.at || (at === last.at && submillis < lastSubmillis)))
+    )
       continue;
-    const at = Date.parse(t.timestamp);
-    if (!Number.isFinite(at) || at > now + 10000 || (last && at < last.at)) continue;
     try {
       last = { price: price(t.price), at };
+      lastSubmillis = submillis;
     } catch {
       /* ignore malformed individual trade */
     }
