@@ -1,5 +1,7 @@
 # Core Seven · design, automation and research
 
+The [export guide](export-cards.md) describes how the camera carries the cutoff, method values and chart to paper or screen. The [Meridian instruments](meridian.md) are available separately in Settings.
+
 ## Follow the same number through the product
 
 The chart, dial, formula trace, table, local question and 4K image all reference one reading. That reading has a market, an interval, a closed candle, an anchor, an optional scale and an explicit set of controls. On the example, the owner can choose method 04 and open Explain to see each contributor to the price.

@@ -1,9 +1,9 @@
 import './live.css';
 import {mountSeven} from './seven-view';
 import {ids,type Tape} from './seven';
-export function mountChart(root:HTMLElement,notice:(message:string)=>void,hash:string,surface=false,local?:Tape){
+export function mountChart(root:HTMLElement,notice:(message:string)=>void,hash:string,surface=false,local?:Tape,meridian=false){
   const tool=ids.indexOf(hash.split('/').at(-1)!);
-  return mountSeven(root,notice,true,tool<0?3:tool,surface,local).dispose;
+  return mountSeven(root,notice,true,tool<0?3:tool,surface,local,meridian).dispose;
 }
 import { goldSetupCard, liveCard } from './live-card';
 import { previewCard } from './export-card';

@@ -1,7 +1,7 @@
 # CYPHR Graticule
-## Core Seven · Edition 3.0.0
+## CYPHR Toolkit 4.1 · Export cards
 
-[Live chart](https://cyphrlabs.net/) · [Interactive BTC lesson](https://cyphrlabs.net/#/demo) · [Quick start](START-HERE.md) · [Calculation and design guide](docs/core-seven.md) · [Master build prompt v7](CYPHR-Master-Prompt-v7.md)
+[Live chart](https://cyphrlabs.net/) · [Interactive BTC lesson](https://cyphrlabs.net/#/demo) · [Quick start](START-HERE.md) · [Calculation and design guide](docs/core-seven.md) · [Master build prompt v8](CYPHR-Master-Prompt-v8.md)
 
 **Chart** opens a close-density surface on the active local CSV study or a labelled synthetic BTC lesson. Drag to rotate, pin a sample and choose **Replay here** to recalculate through that close. Switch to **Candles** for the price axis, wick tests and fan geometry. Open **Live** for market data.
 
@@ -31,9 +31,13 @@ node scripts/serve.mjs
 
 Open `http://127.0.0.1:4173/`. Once the footer reads **Available offline**, the browser has cached the app. Use the same origin and browser profile to return to saved studies. For HTTPS hosting, publish only `dist/` and return 404 for missing paths. Hash navigation works at the root or a subdirectory. Keep the source archive outside the site directory.
 
+**Settings → Meridian instruments** opens the [Meridian view](https://cyphrlabs.net/#/meridian) with Relief, Contours and the articulated instrument. Chart opens the close-density study by default.
+
 ## Export cards
 
-From Live, choose **Export card** for a snapshot of the last completed candle. From **Exports**, choose **Preview card** for the active study. Choose square or landscape, then save the PNG or print the same layout to PDF. The chart, reading and cutoff are frozen together when you open the preview. Table-based methods use labelled rows. Kraken report JSON includes the closed-candle dataset. For gold, Export setup card diagrams the rule and Save setup JSON records the cutoff for reloading from Deriv. Raw broker data stays in memory.
+Use the Chart camera to share a calculated table or the candle chart. Choose Atelier or Noir, landscape, square or portrait and an optional signature. Export the displayed page to PNG, clipboard or print. [Sizes, rounding, sources and replay behavior](docs/export-cards.md)
+
+From Live, choose **Export card** for a snapshot of the last completed candle. From **Exports**, choose **Preview card** for the active study. The chart, reading and cutoff are frozen together when you open the preview. Table-based methods use labelled rows. Kraken report JSON includes the closed-candle dataset. For gold, Export setup card diagrams the rule and Save setup JSON records the cutoff for reloading from Deriv. Raw broker data stays in memory.
 
 ## Security patch and identity
 
@@ -79,6 +83,8 @@ npm run test:live
 npm run test:gold
 npm run test:seven
 npm run test:surface
+npm run test:meridian
+npm run test:cards
 npm run benchmark:surface
 npm run benchmark:evidence
 npm run reference
@@ -95,4 +101,3 @@ The production build writes installable assets to `dist/` and the self-contained
 [Research and design master prompt](CYPHR-Atlas-Master-Prompt-v2.md) · [Primary-source reading notes](docs/atlas-research.md) · [Chart and retest conventions](docs/research-price.md) · [Tape and seasonality studies](docs/research-tape.md) · [Evidence protocol](docs/evidence.md) · [Original module parity](docs/catalog-parity.md) · [Migration guide](docs/migration.md) · [Fonts and drawings](docs/assets.md) · [Release verification and mobile measurements](docs/atlas-validation.md) · [Browser verification](docs/verification.md)
 
 Historical sources support different levels of attribution. The Sourcebook marks printed charts, accessible edition text, compiled lessons, contents-only references and unresolved variants. The bundled comparisons describe their own inputs and study windows. Browser acceptance covers the tested Chromium build. Exchange holiday calendars, licensed live prices and field performance require separate data or measurement.
-

@@ -1,6 +1,6 @@
 {
   "name": "cyphr-graticule",
-  "version": "3.0.0",
+  "version": "4.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,16 +14,22 @@
     "test:live": "node scripts/live-browser.mjs",
     "test:gold": "node scripts/gold-browser.mjs",
     "test:seven": "node scripts/seven-browser.mjs",
+    "test:meridian": "node scripts/meridian-browser.mjs",
     "test:surface": "node scripts/surface-browser.mjs",
     "reference": "node --import tsx scripts/seven-reference.mjs",
     "benchmark:evidence": "node --import tsx scripts/evidence-performance.mjs",
-    "benchmark:surface": "node --import tsx scripts/surface-performance.mjs"
+    "benchmark:surface": "node --import tsx scripts/surface-performance.mjs",
+    "test:cards": "node scripts/cards-browser.mjs"
   },
   "dependencies": {
-    "decimal.js": "10.6.0"
+    "@fontsource/tomorrow": "5.3.1",
+    "decimal.js": "10.6.0",
+    "gsap": "3.13.0",
+    "three": "0.180.0"
   },
   "devDependencies": {
     "@types/node": "22.18.6",
+    "@types/three": "0.180.0",
     "axe-core": "4.10.3",
     "esbuild": "0.25.12",
     "playwright-core": "1.56.1",

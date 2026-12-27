@@ -456,7 +456,7 @@ try {
     await act(p, 'settings');
     await p.locator('#overlay details summary').click();
     for (const [action, source] of [
-      ['core-prompt', 'CYPHR-Master-Prompt-v7.md'],
+      ['core-prompt', 'CYPHR-Master-Prompt-v8.md'],
       ['master-prompt', 'CYPHR-Atlas-Master-Prompt-v2.md'],
       ['export-bridge', 'public/atelier-bridge.js'],
     ]) {

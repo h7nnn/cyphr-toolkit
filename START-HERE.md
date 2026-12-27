@@ -1,4 +1,4 @@
-# CYPHR 3.0 · Start with one candle
+# CYPHR 4.1 · Start with one candle
 
 [Open the example](https://cyphrlabs.net/#/demo) or open **CYPHR-GRATICULE.html** from the release directory in a current Chromium browser. On a fresh profile the Chart page opens the lesson in Surface mode. The chart is a synthetic BTC/USD exercise. No account or key is required.
 
@@ -9,6 +9,12 @@
 3. Close the explanation. Press **5** for Gann Angles and advance one candle with the next button under the chart. The 1×1 now reads **69,181.50**.
 4. Press **4**. The root step stays at **69,169.00**. Only the fan needed another bar to move.
 5. The circular arrow under the chart restores the starting view. Press **/** or **Ask CYPHR** and enter “Show +90°”. The highlighted level becomes **68,906.25**.
+
+## Save the result
+
+Use the camera in Chart. Select **Atelier** for paper or **Noir** for a dark card. **Table** opens to the selected row. Choose **Chart** to show the underlying candles. Select a format and add an optional signature. **Save PNG**, **Copy PNG** and **Print / PDF** use the displayed page. For a Workspace study choose **Exports**. The complete CSV and portable study stay available there.
+
+**Settings → Meridian instruments** opens the optional [Meridian view](https://cyphrlabs.net/#/meridian). The Chart tab returns to the standard workspace.
 
 ## Explore the surface
 
@@ -38,7 +44,7 @@ Tap the sliders beside a tool name to edit. Blank hinted fields follow the chart
 * **Combine** beside Ask CYPHR combines chart tools. Enter a name to save the settings on this device. The top navigation’s **Studies** opens your broader research archive.
 * **Watch levels** is the bell on the live Kraken desk. It checks for a closed wick spanning a fixed price while this view is open, visible, unpaused and following the feed. Revisiting can recover only the bars still available. The bell has no background service.
 * **Camera** saves a 3840 × 2160 study plate for the example and Kraken observations. Gold uses its existing setup-only export. Keep the file for personal research and observe the data provider’s terms.
-* **Settings** holds the v7 master prompt, the older Atlas prompt, appearance options and import tools. Use the archive’s portable studies for backups. Browser storage belongs to the current origin and profile.
+* **Settings** holds the v8 master prompt, the older Atlas prompt, appearance options and import tools. Use the archive’s portable studies for backups. Browser storage belongs to the current origin and profile.
 
 ## Offline and privacy
 

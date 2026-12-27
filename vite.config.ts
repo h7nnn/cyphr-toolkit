@@ -10,7 +10,7 @@ function inputs(dir: string): string[] {
 const hash = createHash('sha256');
 for (const name of [
   'index.html',
-  'CYPHR-Master-Prompt-v7.md',
+  'CYPHR-Master-Prompt-v8.md',
   'CYPHR-Atlas-Master-Prompt-v2.md',
   'package-lock.json',
   'vite.config.ts',
@@ -26,7 +26,17 @@ export default defineConfig({
   appType: 'mpa',
   envPrefix: [],
   define: { __BUILD_ID__: JSON.stringify(hash.digest('hex').slice(0, 16)) },
-  build: { target: 'es2022', sourcemap: false },
+  build: {
+    target: 'es2022',
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('/node_modules/three/')) return 'three';
+        },
+      },
+    },
+  },
   server: { host: '127.0.0.1' },
   preview: { host: '127.0.0.1' },
 });

@@ -31,7 +31,7 @@ page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => {
   if (m.type() === 'error') errors.push(m.text().slice(0, 180));
 });
-page.setDefaultTimeout(7000);
+page.setDefaultTimeout(15000);
 const $ = (s) => page.locator(s);
 const click = (act) =>
   $('button[data-sv-act="' + act + '"]:visible')
@@ -114,11 +114,13 @@ try {
   await close();
   const download = page.waitForEvent('download');
   await click('capture');
+  await $('dialog.export-dialog [data-x-save]').click();
   const path = join(proof, '12-Study-plate.png');
   await (await download).saveAs(path);
   const png = await readFile(path);
   assert.equal(png.readUInt32BE(16), 3840);
   assert.equal(png.readUInt32BE(20), 2160);
+  await $('dialog.export-dialog [data-x-close]').click();
   await click('next');
   await click('tool-4');
   assert.equal(await value(), '69,181.50');

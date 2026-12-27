@@ -1,4 +1,4 @@
-import { previewCard, saveCard, type Card } from './export-card';
+import { renderCard, previewCard, saveCard, type Card } from './export-card';
 import { atlasMethodFigure } from './atlas-method-plots';
 import { terrainFigure, boxFigure } from './ledger-figures';
 import { getMethod } from './catalog';
@@ -169,7 +169,7 @@ const act = (id: string, label: string, name: string) =>
 export function plate(st: Study, s: Snapshot, data?: Dataset, evidence?: EvidenceRecord) {
   const drawing = figure(st, s, data, 'plate'),
     r = reproduction(st, s, data);
-  return `<div class="page-kicker">Research desk <span>/</span> Plate</div><div class="page-head"><div><h1>Study exports</h1><p>${esc(st.name)} · image, table and replayable study.</p></div><div class="actions">${act('card-preview','Preview card','grid')}${act('png', 'Save PNG', 'download')}${act('csv', 'Table CSV', 'download')}${act('json', 'Study JSON', 'download')}${act('print', 'Print / PDF', 'print')}</div></div><article class="plate-sheet"><header class="plate-title"><div>${mark(27)} <b>CYPHR LABS</b> <span>/ GRATICULE</span></div><span class="mono">METHOD STUDY</span></header><div class="plate-name"><div><small>${esc(st.source)} study · ${esc(st.name)}</small><h2>${esc(s.name)}</h2></div><div class="plate-reading"><small>${s.methodId === 'fan' ? 'Gann 1×1 level' : s.methodId === 'rotation' ? 'Calculated level' : 'Result'}</small><strong>${esc(grouped(s.reading))}</strong><small>${esc(['rotation', 'fan'].includes(s.methodId) ? s.units : 'construction rows')}</small></div></div>${drawing ? `<div class="plate-figure">${drawing}</div>` : ''}<div class="plate-spec"><div><small>Anchor</small>${esc(grouped(r.anchorPrice))}</div><div><small>${s.methodId === 'rotation' ? 'Rotation' : 'Price scale'}</small>${esc(s.methodId === 'rotation' ? angleText(s.inputs.angle) : (s.inputs.u ?? 'N/A'))}</div><div><small>Convention</small>${esc(s.version)}</div><div><small>Origin</small>${esc(s.origin)}</div></div><h3>Construction rows</h3>${table(s.columns, s.rows, 'Construction rows')}<h3>Calculation</h3><ol class="steps">${s.steps.map((t) => `<li>${esc(t)}</li>`).join('')}</ol><h3>Reproduction record</h3>${table(['Field', 'Value'], [...valuePairs(st, s, data), ...Object.entries(s.inputs).map(([k, v]) => ['Input · ' + k, v])], 'Reproduction record')}${evidence ? `<h3>Associated replay</h3><p>${esc(evidence.dataset.synthetic ? 'Synthetic' : 'Local data')} · ${esc(evidence.result.methodTouches)}/${esc(evidence.result.eligible)} method · ${esc(evidence.result.twinTouches)}/${esc(evidence.result.eligible)} twin · ${esc(evidence.result.status)}.</p>${table(['Manifest checksum', 'Protocol', 'Fixed seed'], [[evidence.manifestChecksum, evidence.manifest.version, String(evidence.manifest.comparator.fixedSeed)]], 'Associated replay')}` : ''}<footer>${disclaimer} <span>GRATICULE · ${build}</span></footer></article>`;
+  return `<div class="page-kicker">Research desk <span>/</span> Plate</div><div class="page-head"><div><h1>Study exports</h1><p>${esc(st.name)} · image, table and replayable study.</p></div><div class="actions">${act('card-preview','Preview card','grid')}${act('png', 'Save PNG', 'download')}${act('csv', 'Table CSV', 'download')}${act('json', 'Study JSON', 'download')}${act('print', 'Print / PDF', 'print')}</div></div><button class="plate-cover" type="button" data-action="card-preview" aria-label="Customize export card">Preparing image…</button><article class="plate-sheet"><header class="plate-title"><div>${mark(27)} <b>CYPHR LABS</b> <span>/ GRATICULE</span></div><span class="mono">METHOD STUDY</span></header><div class="plate-name"><div><small>${esc(st.source)} study · ${esc(st.name)}</small><h2>${esc(s.name)}</h2></div><div class="plate-reading"><small>${s.methodId === 'fan' ? 'Gann 1×1 level' : s.methodId === 'rotation' ? 'Calculated level' : 'Result'}</small><strong>${esc(grouped(s.reading))}</strong><small>${esc(['rotation', 'fan'].includes(s.methodId) ? s.units : 'construction rows')}</small></div></div>${drawing ? `<div class="plate-figure">${drawing}</div>` : ''}<div class="plate-spec"><div><small>Anchor</small>${esc(grouped(r.anchorPrice))}</div><div><small>${s.methodId === 'rotation' ? 'Rotation' : 'Price scale'}</small>${esc(s.methodId === 'rotation' ? angleText(s.inputs.angle) : (s.inputs.u ?? 'N/A'))}</div><div><small>Convention</small>${esc(s.version)}</div><div><small>Origin</small>${esc(s.origin)}</div></div><h3>Construction rows</h3>${table(s.columns, s.rows, 'Construction rows')}<h3>Calculation</h3><ol class="steps">${s.steps.map((t) => `<li>${esc(t)}</li>`).join('')}</ol><h3>Reproduction record</h3>${table(['Field', 'Value'], [...valuePairs(st, s, data), ...Object.entries(s.inputs).map(([k, v]) => ['Input · ' + k, v])], 'Reproduction record')}${evidence ? `<h3>Associated replay</h3><p>${esc(evidence.dataset.synthetic ? 'Synthetic' : 'Local data')} · ${esc(evidence.result.methodTouches)}/${esc(evidence.result.eligible)} method · ${esc(evidence.result.twinTouches)}/${esc(evidence.result.eligible)} twin · ${esc(evidence.result.status)}.</p>${table(['Manifest checksum', 'Protocol', 'Fixed seed'], [[evidence.manifestChecksum, evidence.manifest.version, String(evidence.manifest.comparator.fixedSeed)]], 'Associated replay')}` : ''}<footer>${disclaimer} <span>GRATICULE · ${build}</span></footer></article>`;
 }
 export function saveCSV(st: Study, s: Snapshot, data?: Dataset) {
   download(
@@ -189,10 +189,12 @@ export function saveCSV(st: Study, s: Snapshot, data?: Dataset) {
 }
 export function studyCard(st:Study,s:Snapshot,data?:Dataset):Card {
   const measured=s.methodId==='fan'||s.methodId==='rotation';
+  const record=reproduction(st,s,data);
+  if(record.datasetId!==data?.id)data=undefined;
   const first=s.rows[0]??[];
   const col=first.findIndex((v,i)=>i>0&&/^[+−-]?[\d,]+(?:\.\d+)?(?:%|°)?$/.test(v));
-  const source=st.source==='synthetic'?'Synthetic study':st.source==='manual'?'Manual study':st.source==='market'?'Kraken spot':'Imported OHLC';
-  const cutoff=st.marketRecord?.cutoff??data?.bars.at(-1)?.timestamp;
+  const source=s.metadata?.dataOrigin&&!data?String(s.metadata.dataOrigin):st.source==='synthetic'?'Synthetic study':st.source==='manual'?'Manual study':st.source==='market'?'Kraken spot':'Imported OHLC';
+  const cutoff=data?(st.marketRecord?.cutoff??data.bars.at(-1)?.timestamp):undefined;
   const facts:[string,string][]=[];
   if(s.inputs.price)facts.push([st.marketRecord?.anchorOptions?.manual && measured?'Manual anchor price':'Anchor price',grouped(s.inputs.price)]);
   if(s.methodId==='rotation')facts.push(['Rotation',angleText(s.inputs.angle)]);
@@ -204,12 +206,28 @@ export function studyCard(st:Study,s:Snapshot,data?:Dataset):Card {
   if(facts.length<3)facts.push(['Convention',s.version]);
   const plot=figure(st,s,data,'share-plot');
   return {filename:'graticule-'+s.methodId,title:s.name,series:'Method study',
-    subtitle:[data?.symbol??st.name,data?.timeframe,cutoff?cutoff.replace('T',' ').slice(0,16)+' UTC':undefined].filter(Boolean).join('  /  '),
+    method:s.methodId,highlight:s.methodId==='rotation'?2:s.methodId==='fan'?1:undefined,
+    subtitle:[record.symbol,data?.timeframe,cutoff?cutoff.replace('T',' ').slice(0,16)+' UTC':undefined].filter(Boolean).join('  /  '),
     reading:measured?grouped(s.reading):col>=0?first[col]:String(s.rows.length),
     readingLabel:s.methodId==='fan'?'Gann 1×1 level':s.methodId==='rotation'?'Calculated level':col>=0?s.columns[col]:'Calculated rows',
     unit:measured?s.units:col>=0?first[0]:'At this cutoff',chartTitle:s.methodId==='rotation'?'Price levels by angle':s.methodId==='fan'?'Price levels by elapsed bar':plot?'Study figure':'Recorded results',
-    plot:plot||undefined,columns:s.columns,rows:s.rows,facts,source:source+(data?' · '+data.symbol:''),
+    plot:plot||undefined,columns:[...s.columns],rows:s.rows.map(row=>[...row]),facts,source:source+(data?' · '+data.symbol:''),
     detail:['Method origin',s.origin],fingerprint:data?'SHA-256  '+data.checksum.slice(0,14):'Manual inputs · v'+s.version};
 }
 export async function savePNG(st:Study,s:Snapshot,data?:Dataset){await saveCard(studyCard(st,s,data));}
 export function previewStudyCard(st:Study,s:Snapshot,data?:Dataset){previewCard(studyCard(st,s,data),'landscape');}
+
+export function mountCover(main:HTMLElement,st:Study,s:Snapshot,data?:Dataset) {
+  const button=main.querySelector<HTMLElement>('.plate-cover')!;
+  let active=true, url='';
+  const card=studyCard(st,s,data);
+  void renderCard(card,'landscape').then(blob=>{
+    if(!active) return;
+    const image=new Image();
+    image.alt=card.title+' · '+card.readingLabel+' '+card.reading+' '+card.unit;
+    url=URL.createObjectURL(blob);
+    image.src=url;
+    button.replaceChildren(image);
+  }).catch(()=>{button.textContent='Image unavailable. Open export options to retry.';});
+  return ()=>{active=false;if(url)URL.revokeObjectURL(url);};
+}

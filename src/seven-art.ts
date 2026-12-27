@@ -63,7 +63,7 @@ export function instrument(r: Reading, o: Setup, tool: number) {
     90 - ranged(o.days),
     o.ring * 180,
     ((Math.atan(2 ** (o.ratio - 3)) * 180) / Math.PI) * r.sign,
-    90 - (180 * o.fraction) / o.divisions,
+    -90 + (180 * o.fraction) / o.divisions,
     90 - r.chars.py.root * 40,
   ][tool];
   const pos = pt(turn, 105);
@@ -160,7 +160,12 @@ export function instrument(r: Reading, o: Setup, tool: number) {
           '<g transform="translate(' +
           pt(90 - 40 * (k + 1), 72).join(' ') +
           ')">' +
-          txt(0, 0, k + 1, 'lit') +
+          txt(
+            0,
+            0,
+            r.chars.py.root > 9 && r.chars.py.root % 9 === k + 1 ? r.chars.py.root : k + 1,
+            'lit',
+          ) +
           '</g>',
       );
     for (const [cipher, cl] of [
@@ -182,6 +187,7 @@ export function instrument(r: Reading, o: Setup, tool: number) {
 }
 
 export interface ChartOptions extends ChartFrame {
+  contours?: boolean;
   focus: boolean;
   compare: boolean;
   extra: number[];
@@ -320,16 +326,51 @@ export function plot(r: Reading, o: Setup, c: ChartOptions, coords = chartCoordi
       Date.parse(b.timestamp) - Date.parse(list[i - 1].timestamp) !== r.source.minutes * 60000
     )
       bars += line([x(j - 0.5), y0], [x(j - 0.5), y1], 'break');
-    bars += line([xx, y(b.high)], [xx, y(b.low)], cl);
-    bars +=
-      open === close
-        ? line([xx - z / 2, open], [xx + z / 2, open], cl)
-        : `<rect class="${cl}" x="${xx - z / 2}" y="${Math.min(open, close)}" width="${z}" height="${Math.abs(open - close)}"/>`;
+    if (!c.contours) {
+      bars += line([xx, y(b.high)], [xx, y(b.low)], cl);
+      bars +=
+        open === close
+          ? line([xx - z / 2, open], [xx + z / 2, open], cl)
+          : `<rect class="${cl}" x="${xx - z / 2}" y="${Math.min(open, close)}" width="${z}" height="${Math.abs(open - close)}"/>`;
+    }
     if (b.volume) {
       const size = ((y1 - bottom - 6) * Number(b.volume)) / maxVol;
       bars += `<rect class="${cl} volume" x="${xx - z / 2}" y="${y1 - size}" width="${z}" height="${size}"/>`;
     }
     hints += `<rect x="${x(j - 0.5)}" y="0" width="${space}" height="${y1}" data-sv-bar="${j}" fill="transparent"/>`;
+  }
+  if (c.contours) {
+    // A ribbon of trailing means, each drawn only after a full window.
+    // Price marks and overlap decisions continue to use the decimal engine.
+    let lines = '';
+    const sums = [new Decimal(0)];
+    const gaps = new Set<number>();
+    r.b.forEach((bar, j) => {
+      sums.push(sums.at(-1)!.plus(bar.close));
+      if (j && Date.parse(bar.timestamp) - Date.parse(r.b[j - 1].timestamp) !== r.source.minutes * 60000)
+        gaps.add(j);
+    });
+    for (let n = Math.min(48, r.b.length); n >= 1; n--) {
+      const first = Math.max(n - 1, start);
+      let path = '';
+      for (let j = first; j <= now; j++) {
+        const avg = sums[j + 1].minus(sums[j + 1 - n]).div(n);
+        path += (j === first || gaps.has(j) ? 'M' : 'L') + x(j) + ' ' + y(avg);
+      }
+      lines +=
+        '<path data-window="' +
+        n +
+        '" d="' +
+        path +
+        '" opacity="' +
+        (n === 1 ? 1 : 0.17 + (48 - n) * 0.007) +
+        '" stroke="' +
+        (n === 1 ? '#ffffff' : 'var(--metal)') +
+        '" stroke-width="' +
+        (n === 1 ? 2 : 0.84) +
+        '"/>';
+    }
+    bars += '<g clip-path="url(#sv-clip)">' + lines + '</g>';
   }
   const guides = tool === 5 && !r.badRange ? r.box : tool === 0 ? r.ladder.map((x) => x.raw) : [];
   for (const v of guides)

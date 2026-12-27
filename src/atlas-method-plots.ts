@@ -2,12 +2,12 @@ import { Decimal } from './core';
 import { esc, grouped } from './html';
 import type { Snapshot } from './model';
 
-const PAPER = '#f5f2e9',
-  INK = '#202722',
-  BLUE = '#193e98',
-  RUST = '#943d28';
-const SOFT = '#535c56',
-  RULE = '#aaa99d';
+const PAPER = 'var(--plot-base, #fafffc)',
+  INK = 'var(--plot-ink, #101513)',
+  PRIMARY = 'var(--plot-signal, #006951)',
+  REFERENCE = 'var(--plot-reference, #293c38)';
+const SOFT = 'var(--plot-muted, #495653)',
+  RULE = 'var(--plot-rule, #9cacaa)';
 const W = 760,
   H = 370,
   L = 90,
@@ -209,7 +209,7 @@ function periodPlot(s: Snapshot) {
       line(cx, scale.y(p.hi), cx, scale.y(p.lo), INK, partial ? '4 3' : '', 2) +
       line(cx - cap, scale.y(p.hi), cx + cap, scale.y(p.hi), INK, '', 1.6) +
       line(cx - cap, scale.y(p.lo), cx + cap, scale.y(p.lo), INK, '', 1.6) +
-      dot(cx, scale.y(p.mid), 'square', BLUE, Math.min(cap, 4.2));
+      dot(cx, scale.y(p.mid), 'square', PRIMARY, Math.min(cap, 4.2));
     glyph.push(
       group(
         'period-range',
@@ -298,7 +298,7 @@ function reversalPlot(s: Snapshot) {
             scale.y(prev.price),
             x(t.bar),
             scale.y(t.price),
-            confirmed ? BLUE : RUST,
+            confirmed ? PRIMARY : REFERENCE,
             confirmed ? '' : '7 5',
             2.4,
           ),
@@ -321,7 +321,7 @@ function reversalPlot(s: Snapshot) {
           x(t.bar),
           scale.y(t.price),
           confirmed ? 'square' : 'diamond',
-          confirmed ? BLUE : RUST,
+          confirmed ? PRIMARY : REFERENCE,
           confirmed ? 4 : 5,
         ),
       ),
@@ -387,8 +387,8 @@ function comparisonPlot(s: Snapshot) {
         group(
           'paired-segment',
           prev.key + ' to ' + p.key,
-          line(previousX, scale.y(prev.a), px, scale.y(p.a), BLUE, '', 2.3) +
-            line(previousX, scale.y(prev.b), px, scale.y(p.b), RUST, '6 4', 2.2),
+          line(previousX, scale.y(prev.a), px, scale.y(p.a), PRIMARY, '', 2.3) +
+            line(previousX, scale.y(prev.b), px, scale.y(p.b), REFERENCE, '6 4', 2.2),
         ),
       );
     }
@@ -396,7 +396,7 @@ function comparisonPlot(s: Snapshot) {
       group(
         'paired-observation',
         p.key + '. A = ' + p.a + '. B = ' + p.b + '.',
-        dot(px, scale.y(p.a), 'square', BLUE, 3.4) + dot(px, scale.y(p.b), 'ring', RUST, 5.2),
+        dot(px, scale.y(p.a), 'square', PRIMARY, 3.4) + dot(px, scale.y(p.b), 'ring', REFERENCE, 5.2),
       ),
     );
   }
@@ -444,7 +444,7 @@ function volumePlot(s: Snapshot) {
       value: current[1],
       mean: s.rawRows[1]?.[1],
       unit: s.units,
-      color: BLUE,
+      color: PRIMARY,
     },
     {
       name: 'Volume',
@@ -453,7 +453,7 @@ function volumePlot(s: Snapshot) {
       value: current[2],
       mean: s.rawRows[1]?.[2],
       unit: String(meta?.volumeUnit ?? 'quantity'),
-      color: RUST,
+      color: REFERENCE,
     },
   ];
   const ceiling = Decimal.max(2, range ?? 0, volume ?? 0);

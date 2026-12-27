@@ -1,6 +1,15 @@
 # CYPHR Toolkit engineering checkpoint
 
-Working tree based on ca77c2c, Core Seven 3.0. No production deployment, new service or runtime dependency. Preserve local studies, offline use and reproducible research. The supplied wireframe bat matches the existing artwork in public/wireframe.webp.
+4.1 combines the verified Studio work from f0a9ec5 with upstream Meridian c460c17. No new data provider or paid service. Preserve local studies, offline use and reproducible research. The supplied wireframe bat matches the existing artwork in public/wireframe.webp.
+
+## 4.1 export cards
+
+- The chart camera opens the selected method at the current cutoff. The Exports screen shows a full-size study preview and keeps the complete construction report, CSV, JSON and print path. Atelier and Noir support 16∶9, 1∶1 and 4∶5. Select the page, choose the chart where available, sign the card, copy or save the PNG, or print that page. No signature persists.
+- src/card-data.ts freezes the seven ledgers. src/card-model.ts projects columns and balances pages. src/card-art.ts draws native text, a decorative method engraving and the actual table or chart, without a screen capture. src/export-card.ts manages preview generations, downloads and cleanup. Charts use the same analytical geometry at export dimensions. The Gold path remains settings only. See [card conventions](docs/export-cards.md).
+- Reference was the archived Atelier 18.2 export renderer and the existing 4.0 release. Compared nine wire drawings. Removed duplicate raw traces from the image after inspection. The full study data stays available. Camera and Exports share a renderer, including in the standalone build.
+- Verified on Node 24.22.3, Python 3.12 and Chromium 156. Production build, 259 tests, test:oracle, reference, 15 end-to-end cases, test:seven, test:surface, test:meridian, test:live, test:gold, test:atlas, test:cards, verify-release.py and security-browser.mjs passed. No high or critical dependency findings. The mobile Meridian assertion now waits for both replay controls after touch. The security test checks the screen cover and the print emblem separately.
+- Nine PNG downloads matched decoded previews. The offline Golden Node PNG matched the hosted build byte for byte. Three PDFs were one page each. The dialog fit nine viewport widths from 320 to 1920. Clipboard payload and denial were tested with an intercepted writer. Browser fixtures exercise provider paths, without certifying real-time feeds.
+- The complete browser run overlapped other tests. Three separate throttled Workspace trials measured median LCP 2,512 ms and longest interaction 248 ms, both above target. One long card run saw 7,322 ms opening the offline preview after eight downloads and three PDFs. In a fresh isolated profile, native 4K preview took 675 ms initially and 521 ms warm for the built site, 1,372 ms initially and 454 ms warm for the standalone. CPU canvas mode gave no consistent advantage. These local timings include Playwright clicks and image decoding.
 
 ## Chart and identity
 
@@ -15,7 +24,7 @@ Working tree based on ca77c2c, Core Seven 3.0. No production deployment, new ser
 - [Evidence](docs/evidence.md) paired-rotation-1.1.0 selects ticks before rounding the 50-digit trace, rounds comparator bounds inward and checks five pivot observations. At 100 + 10⁻⁵⁰ and a 0.5 tick the corrected level is 110.5. The old 110.0 counted a false touch. Version 2 of the bootstrap withholds intervals without within-fold variation in that arm and withholds the test without ensemble variation. Compare rules keeps the original ledger available. Both archived fixtures were checked against ca77c2c.
 - Integer and rational audit passed 12 experiments, rejected 10 changes and detected the archived false touch. The synthetic matched replay gave 8/24 construction and 9/24 fixed comparator touches. The 10,000-bar synthetic workload gave 999 eligible and 3 excluded windows, 0 versus 97 touches. Neither result tests a market claim. See [method origins](docs/method-provenance.md) and [comparison matrix](docs/competitive-research.md). Eight direct vendor pages returned HTTP 403. Pricing, parity and product superiority remain unverified.
 
-## Reproduction and measurements
+## Studio baseline at f0a9ec5
 
 - Node 24.22.3, Python 3.12.14, Chromium 156.0.8078.79. Run npm ci, npm run build, npm test and npm run test:oracle. Final build passed all 244 tests and 15 browser scenarios. Also passed test:seven, test:surface, test:live, test:gold, test:atlas, reference, verify-release.py and security-browser.mjs. The 53 worked examples have varying levels of independent coverage.
 - Inspected 17 chart widths from 320 to 2560, two phone landscapes, touch, keyboard, context loss and offline use. No axe violations in the chart or seven audited page states. Some automatic checks were inconclusive. A concurrent 4K export timed out once. A separate full Seven run passed. Local browser policy blocked direct file URLs. Offline intercepted HTML and installed-app launches passed. Provider feeds used fixtures. No physical mobile GPU, cross-browser or live exchange certification.
@@ -24,4 +33,6 @@ Working tree based on ca77c2c, Core Seven 3.0. No production deployment, new ser
 
 ## Resume here
 
-Profile the Workspace method switch with GRATICULE_CASES=mobile-performance node scripts/browser.mjs. Separate redraw, layout and paint, then repeat the same cold trials. Next add explicit exchange session calendars before comparing verified symbols through holidays or daylight-saving changes. Freeze a real-data protocol before any permitted holdout analysis. Keep arithmetic, historical attribution and evidence of predictive value separate. Publish only with authorization.
+Profile repeated image decoding after several 4K exports and PDFs, then the Workspace method switch using GRATICULE_CASES=mobile-performance node scripts/browser.mjs. Measure on physical mobile browsers. Next add exchange calendars before comparing symbols across holidays or daylight-saving changes. Freeze a real-data protocol before any permitted holdout analysis. Keep arithmetic, historical attribution and empirical evidence separate.
+
+Rebuild the release with npm run build, npm run reference, npm run test:seven, npm run test:cards and python3 scripts/package-seven.py using a clean or staged index. The v4.1.0 tag targets the reviewed main commit. Vercel follows the protected main branch. Check GitHub deployment status for that SHA before claiming production success.

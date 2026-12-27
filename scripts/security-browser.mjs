@@ -46,9 +46,13 @@ try {
   });
   await p.getByRole('status').filter({hasText:'Choose a GRATICULE Evidence JSON file.'}).waitFor();
   await p.locator('nav [data-screen="plate"]').click();
+  await p.locator('.plate-cover img').waitFor();
+  await p.waitForFunction(() => document.querySelector('.plate-cover img')?.naturalWidth === 3840);
+  await p.emulateMedia({media:'print'});
   await p.locator('.plate-sheet .brandmark').waitFor();
   assert.equal(await p.locator('.plate-sheet .brandmark').getAttribute('src'),
     await p.locator('.brand .brandmark').getAttribute('src'));
+  await p.emulateMedia({media:'screen'});
   await p.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   assert.deepEqual(await p.evaluate(() => window.atlasPolicyViolations), []);
   const checked = {};
@@ -71,8 +75,12 @@ try {
   await recovery.close();
   await ctx.setOffline(true);
   await p.reload();
+  await p.locator('.plate-cover img').waitFor();
+  await p.waitForFunction(() => document.querySelector('.plate-cover img')?.naturalWidth === 3840);
+  await p.emulateMedia({media:'print'});
   await p.locator('.plate-sheet .brandmark').waitFor();
   assert.ok(await p.locator('.plate-sheet .brandmark').evaluate((im) => im.complete && im.naturalWidth > 0));
+  await p.emulateMedia({media:'screen'});
   await p.locator('nav [data-screen="intelligence"]').click();
   await p.waitForFunction(() => document.querySelector('#asof-status')?.textContent === 'Bar 64 of 64');
   assert.deepEqual(await p.evaluate(() => window.atlasPolicyViolations), []);

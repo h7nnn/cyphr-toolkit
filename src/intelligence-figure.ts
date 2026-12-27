@@ -9,11 +9,11 @@ const LEFT = 9;
 const RIGHT = WIDTH - LEFT;
 const TOP = 9;
 const BOTTOM = HEIGHT - TOP;
-const PAPER = '#fff8e6';
-const FIELD = '#193d98';
-const RULE = '#6684bf';
-const CONSTRUCTION = '#afc8f7';
-const HALF = '#ffed77';
+const PAPER = '#f1f5f4';
+const FIELD = '#030505';
+const RULE = '#4a5753';
+const CONSTRUCTION = '#adbab6';
+const HALF = '#62ffd4';
 
 const coord = (n: number) => Number(n.toFixed(3));
 const pct = (n: number, total: number) => `${coord((100 * n) / total)}%`;
@@ -140,6 +140,7 @@ export function intelligenceFigure(dataset: Dataset, endIndex: number): string {
   const title = `${dataset.symbol} price and time section, bars ${start + 1} through ${endIndex + 1}`;
   const fanScale = hasFan ? span.div(count - 1) : null;
 
+  const drawEighths = hasFan && count >= 8;
   const description = [
     `${count} ${count === 1 ? 'observed bar' : 'observed bars'} from ${shown[0].timestamp} through ${shown[count - 1].timestamp}.`,
     `The visible high is ${local.high}, the visible low is ${local.low}, and the selected close is ${selectedClose} ${unit}.`,
@@ -148,6 +149,7 @@ export function intelligenceFigure(dataset: Dataset, endIndex: number): string {
     fanScale
       ? `The three fan lines start at the visible range low on the first displayed bar. The 1×1 construction rises ${fanScale} ${unit} per observed bar. Horizontal spacing uses observation order.`
       : 'A fan requires a nonzero price range and at least two bars.',
+    drawEighths ? 'Fine lines join corresponding eighths of adjacent high-low ranges.' : '',
     midpointVisible ? '' : 'The all-observed half lies outside the displayed price range.',
     offsetAxis ? 'Axis labels show the difference above the visible low.' : '',
   ]
@@ -181,6 +183,25 @@ export function intelligenceFigure(dataset: Dataset, endIndex: number): string {
           i === 0 || i === count - 1 ? '' : 'stroke-dasharray="2 4"',
         ),
       );
+  }
+
+  // Frame the OHLC marks with equal subdivisions of each bar's observed range.
+  // Straight segments leave every sample at its measured time and price.
+  if (drawEighths) {
+    const bounds = shown.map((bar, i) => ({
+      left: coord(x(i)),
+      top: y(bar.high),
+      bottom: y(bar.low),
+    }));
+    chart.push('<g data-layer="bar-eighths"><title>Eighths of each high–low range</title>');
+    for (let k = 0; k <= 8; k++) {
+      const points = bounds.map(({ left, top, bottom }) =>
+        `${left} ${coord(top + ((bottom - top) * k) / 8)}`,
+      );
+      const opacity = k % 8 === 0 ? 0.4 : 0.18;
+      chart.push(path('M' + points.join('L'), PAPER, 0.75, `opacity="${opacity}"`));
+    }
+    chart.push('</g>');
   }
 
   if (hasFan) {
@@ -274,7 +295,7 @@ export function intelligenceFigure(dataset: Dataset, endIndex: number): string {
     title,
     description,
     `
-<text class="price-section-heading" x="4%" y="10%" font-size="20" font-family="'Inter', sans-serif" font-weight="600" letter-spacing="-.55">Price / time section</text>
+<text class="price-section-heading" x="4%" y="10%" font-size="20" font-family="'Tomorrow', sans-serif" font-weight="500" letter-spacing="-.55">Price / time section</text>
 <text class="price-section-span" x="96%" y="10%" text-anchor="end">${esc(barCaption)}</text>
 <svg x="4%" y="19%" width="92%" height="57.5%" overflow="visible">
   <svg class="range-window" width="calc(100% - 82px)" height="100%" overflow="visible">
