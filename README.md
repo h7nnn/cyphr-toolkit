@@ -1,5 +1,5 @@
 # CYPHR Graticule
-## CYPHR Toolkit 4.1 · Export cards
+## CYPHR Toolkit 4.1.1 · Export cards
 
 [Live chart](https://cyphrlabs.net/) · [Interactive BTC lesson](https://cyphrlabs.net/#/demo) · [Quick start](START-HERE.md) · [Calculation and design guide](docs/core-seven.md) · [Master build prompt v8](CYPHR-Master-Prompt-v8.md)
 
@@ -39,11 +39,9 @@ Use the Chart camera to share a calculated table or the candle chart. Choose Ate
 
 From Live, choose **Export card** for a snapshot of the last completed candle. From **Exports**, choose **Preview card** for the active study. The chart, reading and cutoff are frozen together when you open the preview. Table-based methods use labelled rows. Kraken report JSON includes the closed-candle dataset. For gold, Export setup card diagrams the rule and Save setup JSON records the cutoff for reloading from Deriv. Raw broker data stays in memory.
 
-## Security patch and identity
+## Security and release verification
 
-Edition 2.0.1 uses the supplied wireframe-bat reference in the masthead, install icons and exported plates. The installable build serves the logo separately and the standalone edition embeds the same image. Both editions validate local files and encode stored research fields before rendering. Import supports UTF-8 CSV and supported JSON records up to 32 MiB and 100,000 bars.
-
-For a site still running Atelier 18.2, the original rules and notification services require attention. The complete findings include exact source locations, applied remedies and the actions that require a provider or hosting account. [14-item security audit](docs/security-audit.md) · [Atelier containment instructions](adapters/atelier-containment/README.md)
+Use the [current stable build](https://github.com/h7nnn/cyphr-toolkit/releases/latest). Read the [security policy](SECURITY.md) and [release controls](docs/release-security.md) for private reporting, source checks, protected builds and deployment verification.
 
 ## Read a tape
 

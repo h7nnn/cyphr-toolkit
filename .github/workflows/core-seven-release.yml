@@ -1,57 +1,49 @@
-name: Publish CYPHR Toolkit 4.1.0
+name: Publish CYPHR Toolkit
 on:
   push:
-    tags: ['v4.1.0']
+    tags: ['v*.*.*']
 
 permissions:
   contents: read
 
+concurrency:
+  group: cyphr-publish
+  cancel-in-progress: false
+
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: npm
-      - run: npm ci
-      - run: npm run build && npm test && npm run test:oracle && npm run reference
-      - name: Capture the verified screens and package both editions
-        run: |
-          export CHROMIUM_PATH="$(command -v google-chrome)"
-          npm run test:seven
-          npm run test:cards
-          python3 scripts/verify-release.py
-          python3 scripts/package-seven.py
-          mkdir artifacts
-          cp release/*.zip release/*.html release/CYPHR-53-Methods.md CYPHR-Master-Prompt-v8.md START-HERE.md artifacts/
-          cd artifacts
-          sha256sum *.zip *.html *.md > SHA256SUMS.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: core-seven
-          path: artifacts/
-          retention-days: 3
+  candidate:
+    uses: ./.github/workflows/candidate.yml
+    with:
+      upload: true
 
   publish:
-    needs: build
+    needs: candidate
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      # No checkout and no execution of repository scripts in the write job.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: core-seven
+          name: cyphr-verified
           path: artifacts
-      - name: Publish verified files for this tag
+      - name: Verify package digests
+        working-directory: artifacts
+        run: |
+          sha256sum --check --strict SHA256SUMS.txt
+          test -s "CYPHR-Toolkit-${GITHUB_REF_NAME#v}.zip"
+      - name: Publish only the successful main commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" artifacts/* --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --latest --title "CYPHR Toolkit 4.1 · Atelier and Noir" \
-            --notes "Open the camera at https://cyphrlabs.net/#/demo to share a calculation table or chart with a visible cutoff. Choose paper or dark ink, three formats and an optional signature. Chart opens the close-density study. The Meridian instruments are in Settings. The full ZIP includes the source, installable site, offline HTML, 53 worked examples and export samples. The BTC lesson uses synthetic data. Research only."
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          repo="repos/$GITHUB_REPOSITORY"
+          run="$repo/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=$GITHUB_SHA&per_page=1"
+          test "$(gh api "$run" --jq '.workflow_runs[0].conclusion')" = success
+          test "$(gh api "$repo/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "$repo/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+          gh release create "$GITHUB_REF_NAME" artifacts/* --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --latest --generate-notes --title "CYPHR Toolkit ${GITHUB_REF_NAME#v}"

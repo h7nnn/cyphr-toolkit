@@ -1,40 +1,40 @@
 name: CI & Security Checks
-
 on:
   push:
-    branches: ["main"]
+    branches: [main]
   pull_request:
-    branches: ["main"]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build-and-test:
+  candidate:
+    uses: ./.github/workflows/candidate.yml
+
+  security:
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    uses: ./.github/workflows/codeql.yml
+
+  required:
+    # Keep the exact name required by main. A skipped dependency must not
+    # silently turn the protected check into a successful skipped job.
     name: Build, Typecheck & Test
+    needs: [candidate, security]
+    if: ${{ always() }}
     runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 2
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Setup Node.js 24
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-          cache: "npm"
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Audit dependencies (high/critical)
-        run: npm audit --audit-level=high
-
-      - name: Run production build
-        run: npm run build
-
-      - name: Run unit & security test suite
-        run: npm test
-
-      - name: Cross-check decimal calculations and replay cutoffs
-        run: npm run test:oracle
+      - name: Require both suites
+        env:
+          CANDIDATE: ${{ needs.candidate.result }}
+          SECURITY: ${{ needs.security.result }}
+        run: |
+          echo "Candidate $CANDIDATE, CodeQL $SECURITY"
+          test "$CANDIDATE" = success
+          test "$SECURITY" = success

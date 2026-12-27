@@ -2,6 +2,12 @@
 
 4.1 combines the verified Studio work from f0a9ec5 with upstream Meridian c460c17. No new data provider or paid service. Preserve local studies, offline use and reproducible research. The supplied wireframe bat matches the existing artwork in public/wireframe.webp.
 
+## 4.1.1 release controls
+
+- A shared release candidate verifies the build, source inventory, numerical references, security and export browsers. CI requires its success and CodeQL before the protected status can pass. External actions use full commit IDs. The deployment build runs the unit suite. A tag release checks both current commit IDs, package versions, digests and a successful push run on main. Keep security-sensitive records out of public change notes.
+- The interim review process is automated. Add a trusted second reviewer before requiring human approval. Separate GitHub Administration access is needed for immutable releases and version-tag protection. Run the [owner check](docs/release-security.md) before assuming either is enabled.
+- The existing 4.1 card, chart, numeric and broker data conventions remain intact. The local candidate passed the production build, contract and regression tests, numerical oracle, security-browser, Core Seven and card tests. Owner-control tests use simulated settings. Check the current GitHub run and Vercel record for publication status.
+
 ## 4.1 export cards
 
 - The chart camera opens the selected method at the current cutoff. The Exports screen shows a full-size study preview and keeps the complete construction report, CSV, JSON and print path. Atelier and Noir support 16∶9, 1∶1 and 4∶5. Select the page, choose the chart where available, sign the card, copy or save the PNG, or print that page. No signature persists.
@@ -35,4 +41,4 @@
 
 Profile repeated image decoding after several 4K exports and PDFs, then the Workspace method switch using GRATICULE_CASES=mobile-performance node scripts/browser.mjs. Measure on physical mobile browsers. Next add exchange calendars before comparing symbols across holidays or daylight-saving changes. Freeze a real-data protocol before any permitted holdout analysis. Keep arithmetic, historical attribution and empirical evidence separate.
 
-Rebuild the release with npm run build, npm run reference, npm run test:seven, npm run test:cards and python3 scripts/package-seven.py using a clean or staged index. The v4.1.0 tag targets the reviewed main commit. Vercel follows the protected main branch. Check GitHub deployment status for that SHA before claiming production success.
+Follow [release controls](docs/release-security.md) for checksum updates, fresh packaging and publication. Confirm the production deployment on the exact merged SHA.

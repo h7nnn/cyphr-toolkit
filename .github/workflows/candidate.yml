@@ -1,0 +1,60 @@
+name: Verify release candidate
+on:
+  workflow_call:
+    inputs:
+      upload:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify package and browser exports
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Verify source and release version
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            node scripts/release-policy.mjs --source "$GITHUB_REF_NAME"
+          else
+            npm run check:source
+          fi
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run build:vercel
+      - run: npm run test:oracle
+      - run: npm run reference
+      - name: Verify the distributions and exercise the exported images
+        run: |
+          export CHROMIUM_PATH="$(command -v google-chrome)"
+          mkdir -p proof
+          python3 scripts/verify-release.py > proof/security-release.json
+          node scripts/security-browser.mjs
+          npm run test:seven
+          npm run test:cards
+      - name: Package the checked source, deploy ZIP and offline files
+        run: |
+          npm run check:source
+          git diff --exit-code --quiet
+          python3 scripts/package-seven.py
+          mkdir artifacts
+          cp release/*.zip release/*.html release/CYPHR-53-Methods.md CYPHR-Master-Prompt-v8.md START-HERE.md artifacts/
+          cd artifacts
+          sha256sum *.zip *.html *.md > SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.upload && github.ref_type == 'tag'
+        with:
+          name: cyphr-verified
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 3

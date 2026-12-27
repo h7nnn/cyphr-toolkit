@@ -5,6 +5,12 @@ All notable changes to CYPHR Graticule (`cyphr-toolkit`) will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.1] - 2026-12-27
+
+- Pinned workflow dependencies and put CodeQL, browser export checks and distribution verification behind the required merge status.
+- Added provider credential regression checks, version and header validation, and unit tests to the Vercel build.
+- Restricted release publication to validated packages from the successful main revision. Added an administrator tool for version-tag protection and release immutability.
+
 ## [4.1.0] - 2026-12-27
 
 - Added Atelier and Noir export cards with calculation tables, charts, three image formats, optional signatures, clipboard copy and single-page print. Exports now shows the actual study card.
